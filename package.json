@@ -1,0 +1,24 @@
+{
+  "name": "vanstick-pro",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A Red vs Blue stick battle game for kids, playable in the browser and on iPad.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
