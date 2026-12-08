@@ -4,7 +4,7 @@ A Red vs Blue stick battle game for kids, made to play in the browser and on an 
 
 Buy miners to dig gold, spend the gold on stick fighters, and knock down the computer's Red base before Red knocks down yours.
 
-Play it at **https://wfrankn-content.github.io/vanstick-pro/** (once GitHub Pages is turned on, see below).
+Play it at **https://doubleustudios.github.io/vanstick-pro/** (once GitHub Pages is turned on, see below).
 
 ## How to play
 
