@@ -1,6 +1,7 @@
 import { stepCombat, createFighter, isDefeated, type Fighter, type BaseHealth } from './combat';
 import { stepComputer } from './computer';
 import { addGold, createMiner, spendGold, stepMiner, type Miner } from './gold';
+import type { UnitDef } from './roster';
 import {
   BASE_HALF_WIDTH,
   BASE_MAX_HP,
@@ -11,7 +12,6 @@ import {
   STARTING_GOLD,
   STICK_FIGHTER,
   UNIT_COST,
-  type UnitKind,
 } from './rules';
 
 export type Outcome = 'playing' | 'won' | 'lost';
@@ -24,10 +24,23 @@ export interface BattleState {
   computerMsUntilNext: number;
   nextId: number;
   outcome: Outcome;
+  /** Every creature unit the game knows, from creatures.json and units.json. */
+  roster: readonly UnitDef[];
+  /** What the player may buy in this battle: 'miner', 'stick-fighter' and creature ids. */
+  buyable: readonly string[];
 }
 
-export function createBattle(): BattleState {
+export interface BattleSetup {
+  roster?: readonly UnitDef[];
+  /** Defaults to the miner, the stick fighter and every roster unit. */
+  buyable?: readonly string[];
+}
+
+export function createBattle(setup: BattleSetup = {}): BattleState {
+  const roster = setup.roster ?? [];
   return {
+    roster,
+    buyable: setup.buyable ?? ['miner', 'stick-fighter', ...roster.map((u) => u.id)],
     gold: STARTING_GOLD,
     miners: [],
     fighters: [],
@@ -42,13 +55,22 @@ export function createBattle(): BattleState {
 const BLUE_SPAWN_X = BLUE_BASE_X + BASE_HALF_WIDTH;
 const RED_SPAWN_X = RED_BASE_X - BASE_HALF_WIDTH;
 
+/** The gold a unit costs, or undefined when there is no such unit. */
+export function unitCost(state: BattleState, kind: string): number | undefined {
+  if (kind === 'miner' || kind === 'stick-fighter') return UNIT_COST[kind];
+  return state.roster.find((u) => u.id === kind)?.cost;
+}
+
 /**
- * The player taps a unit button. With enough gold the cost is taken and the unit appears;
- * without it, nothing is spent and nothing appears (the same state object comes back).
+ * The player taps a unit button. With enough gold the cost is taken and the unit appears at the
+ * Blue base; without it, or for a unit that is not buyable in this battle, nothing is spent and
+ * nothing appears (the same state object comes back).
  */
-export function buyUnit(state: BattleState, kind: UnitKind): BattleState {
-  if (state.outcome !== 'playing') return state;
-  const purchase = spendGold(state.gold, UNIT_COST[kind]);
+export function buyUnit(state: BattleState, kind: string): BattleState {
+  if (state.outcome !== 'playing' || !state.buyable.includes(kind)) return state;
+  const cost = unitCost(state, kind);
+  if (cost === undefined) return state;
+  const purchase = spendGold(state.gold, cost);
   if (!purchase.ok) return state;
 
   const id = state.nextId;
@@ -60,11 +82,15 @@ export function buyUnit(state: BattleState, kind: UnitKind): BattleState {
       miners: [...state.miners, createMiner(id, BLUE_SPAWN_X)],
     };
   }
+  const creature = state.roster.find((u) => u.id === kind);
+  const fighter = creature
+    ? createFighter(id, 'blue', BLUE_SPAWN_X, creature.stats, { unit: creature.id, colour: creature.colour })
+    : createFighter(id, 'blue', BLUE_SPAWN_X, STICK_FIGHTER);
   return {
     ...state,
     gold: purchase.gold,
     nextId: id + 1,
-    fighters: [...state.fighters, createFighter(id, 'blue', BLUE_SPAWN_X, STICK_FIGHTER)],
+    fighters: [...state.fighters, fighter],
   };
 }
 
@@ -99,6 +125,7 @@ export function stepBattle(state: BattleState, dtMs: number): BattleState {
   });
 
   return {
+    ...state,
     gold,
     miners,
     fighters: combat.fighters,

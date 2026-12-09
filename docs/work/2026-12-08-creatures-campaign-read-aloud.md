@@ -182,9 +182,10 @@ Slice #3: creature units
       roster and the unknown-species case.
       files: public/data/units.json, src/logic/roster.ts, src/logic/roster.test.ts, src/logic/rules.ts
       commits: [705c2fb]
-- [ ] 4. Combat uses colour and range: fighters carry a colour and unit id, hits are multiplied by
+- [~] 4. Combat uses colour and range: fighters carry a colour and unit id, hits are multiplied by
       the colour rule, and a long-range unit hits before it reaches its target.
       files: src/logic/combat.ts, src/logic/combat.test.ts
+      commits: [46b6c7a]
 - [ ] 5. Battle rules buy and spawn roster units: `createBattle` takes the roster and the list of
       buyable unit ids; `buyUnit` accepts a creature unit id, charges its cost and spawns it at the
       Blue base. Existing miner and fighter behaviour unchanged.
@@ -263,3 +264,4 @@ Wrap-up
 - task 1: implemented, 4 tests; synced 34 species and 34 SVGs from vanmon 634bbe5
 - task 2: implemented, 6 tests
 - task 3: implemented, 14 tests
+- task 4: implemented, 8 new tests (23 in file)
