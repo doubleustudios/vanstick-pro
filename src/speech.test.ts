@@ -111,8 +111,18 @@ describe('knowing whether it is speaking', () => {
       throw new Error('not allowed');
     };
     const speaker = createSpeaker({ synth: fake.synth, Utterance: FakeUtterance as unknown as typeof SpeechSynthesisUtterance });
-    expect(() => speaker.say('hello')).not.toThrow();
-    expect(speaker.speaking).toBe(false);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(() => speaker.say('hello')).not.toThrow();
+      expect(speaker.speaking).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toContain('not allowed');
+      // the first-touch unlock fails the same way, and says so too
+      expect(() => speaker.unlock()).not.toThrow();
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 

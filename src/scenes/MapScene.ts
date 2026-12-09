@@ -25,11 +25,15 @@ function tilePlace(level: LevelDef, bonusIndex: number): Tile {
 
 /** The level map: one tile per level. A new game has only level 1 open. */
 export class MapScene extends Phaser.Scene {
+  /** True once a level has been picked, until the map is shown again. */
+  private going = false;
+
   constructor() {
     super('Map');
   }
 
   create(): void {
+    this.going = false;
     this.add.graphics().fillGradientStyle(0x7ec8f2, 0x7ec8f2, 0xcdeefc, 0xcdeefc, 1).fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     this.add.graphics().fillStyle(0x5fae4e, 1).fillRect(0, WORLD_HEIGHT - 40, WORLD_WIDTH, 40);
 
@@ -79,6 +83,8 @@ export class MapScene extends Phaser.Scene {
     tile.setInteractive({ useHandCursor: open });
     tile.setData('level', level.number);
     tile.on('pointerdown', () => {
+      // The first tap on an open tile is the one that counts: more taps change nothing.
+      if (this.going) return;
       // Start each shake and press from where the tile belongs, so fast taps never leave it moved.
       this.tweens.killTweensOf(tile);
       tile.setPosition(x, y).setScale(1);
@@ -86,6 +92,7 @@ export class MapScene extends Phaser.Scene {
         this.tweens.add({ targets: tile, x: x + 10, duration: 50, yoyo: true, repeat: 2 });
         return;
       }
+      this.going = true;
       this.tweens.add({
         targets: tile,
         scale: 0.92,

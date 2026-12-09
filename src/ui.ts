@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { goTo, press } from './sceneHelpers';
 import { speaker as sharedSpeaker, type Speaker } from './speech';
 
 export const FONT = '"Trebuchet MS", "Arial Rounded MT Bold", Arial, sans-serif';
@@ -20,29 +21,7 @@ export interface BigButton {
   setEnabled(enabled: boolean): void;
 }
 
-/**
- * The press of a button: shrink and spring back. A tween remembers the size it started from, so a
- * second tap in the middle of a press starts again from full size; otherwise fast taps would leave
- * the button a little smaller each time.
- */
-export function press(scene: Phaser.Scene, target: Phaser.GameObjects.Container, scale: number): void {
-  scene.tweens.killTweensOf(target);
-  target.setScale(1);
-  scene.tweens.add({ targets: target, scale, duration: 70, yoyo: true });
-}
-
-const leaving = new WeakSet<Phaser.Scene>();
-
-/**
- * Leave this scene for another. Only the first call counts until the scene has really shut down:
- * two taps in one frame (two fingers, or a tap racing a timer) would otherwise start two scenes.
- */
-export function goTo(scene: Phaser.Scene, key: string, data?: object): void {
-  if (leaving.has(scene)) return;
-  leaving.add(scene);
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => leaving.delete(scene));
-  scene.scene.start(key, data);
-}
+export { goTo };
 
 /** A large, rounded, finger-sized button. onTap fires on touch or click. */
 export function bigButton(

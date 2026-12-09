@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import creatures from '../public/data/creatures.json';
-import units from '../public/data/units.json';
-import { buildRoster } from './logic/roster';
-import { BACKUP_KEY, SAVE_KEY, type FoundStore } from './logic/save';
+import creatures from '../../public/data/creatures.json';
+import units from '../../public/data/units.json';
+import { buildRoster } from './roster';
+import { BACKUP_KEY, SAVE_KEY, type FoundStore } from './save';
 import { Session } from './session';
 
 const roster = buildRoster(creatures, units, () => {});

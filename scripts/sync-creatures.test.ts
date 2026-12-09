@@ -2,8 +2,9 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
 // @ts-expect-error plain .mjs script, no type declarations
-import { syncCreatures } from './sync-creatures.mjs';
+import { syncCreatures, vanmonCommit } from './sync-creatures.mjs';
 
 const made: string[] = [];
 
@@ -100,5 +101,75 @@ describe('syncCreatures writes nothing when the source is not right', () => {
     const dest = tempDir();
     expect(() => syncCreatures({ source, dest, commit: 'abc123' })).toThrow(/shiny-torch-guy/);
     untouched(dest);
+  });
+});
+
+describe('the VanMon commit that gets recorded', () => {
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+
+  /** A pretend VanMon checkout with one commit. */
+  function checkout(): string {
+    const root = fakeVanmon(JSON_TEXT, { 'torch-guy.svg': '<svg/>', 'shiny-torch-guy.svg': '<svg/>' });
+    git(root, 'init', '--quiet');
+    git(root, 'add', '.');
+    git(root, 'commit', '--quiet', '-m', 'creatures');
+    return root;
+  }
+
+  it('is the head commit of a clean checkout', () => {
+    const root = checkout();
+    expect(vanmonCommit(root)).toBe(git(root, 'rev-parse', 'HEAD'));
+    expect(vanmonCommit(root)).toMatch(/^[0-9a-f]{40}$/);
+  });
+
+  it('is refused when an art file was changed and not committed', () => {
+    const root = checkout();
+    writeFileSync(join(root, 'public/creatures/torch-guy.svg'), '<svg>new</svg>');
+    expect(() => vanmonCommit(root)).toThrow(/torch-guy\.svg/);
+  });
+
+  it('is refused when creatures.json was changed and not committed', () => {
+    const root = checkout();
+    writeFileSync(join(root, 'public/data/creatures.json'), '{ "species": [] }');
+    expect(() => vanmonCommit(root)).toThrow(/creatures\.json/);
+  });
+
+  it('is refused when there is new art that is not in the commit, even with untracked files hidden', () => {
+    const root = checkout();
+    git(root, 'config', 'status.showUntrackedFiles', 'no');
+    writeFileSync(join(root, 'public/creatures/new-one.svg'), '<svg/>');
+    expect(() => vanmonCommit(root)).toThrow(/new-one\.svg/);
+  });
+
+  it('is refused when there is ignored art', () => {
+    const root = checkout();
+    writeFileSync(join(root, '.gitignore'), 'public/creatures/secret.svg\n');
+    git(root, 'add', '.gitignore');
+    git(root, 'commit', '--quiet', '-m', 'ignore');
+    writeFileSync(join(root, 'public/creatures/secret.svg'), '<svg/>');
+    expect(() => vanmonCommit(root)).toThrow(/secret\.svg/);
+  });
+
+  it('does not mind other uncommitted work in the checkout', () => {
+    const root = checkout();
+    writeFileSync(join(root, 'notes.txt'), 'work in progress');
+    expect(vanmonCommit(root)).toBe(git(root, 'rev-parse', 'HEAD'));
+  });
+
+  it('is refused for a folder inside another checkout, whose commit would be the wrong one', () => {
+    const root = checkout();
+    const inner = join(root, 'copy');
+    mkdirSync(join(inner, 'public/data'), { recursive: true });
+    expect(() => vanmonCommit(inner)).toThrow(/top folder/);
+  });
+
+  it('is refused for a folder that is not a git checkout', () => {
+    // A temp folder is not inside any checkout.
+    expect(() => vanmonCommit(fakeVanmon(JSON_TEXT, {}))).toThrow(/sync-creatures/);
   });
 });

@@ -18,6 +18,11 @@ const MAX_STEP_MS = 100;
 /** Where the unit buttons go: the strip under the battlefield. */
 const BUTTON_AREA = { x: 16, y: 584, width: 1248, height: 128 };
 
+/** Where a creature is drawn: units that stop at the same spot are a little apart, so each can be seen. */
+function drawnX(f: Pick<Fighter, 'id' | 'x'>): number {
+  return f.x + ((f.id * 37) % 25) - 12;
+}
+
 /** How tall each kind of creature is drawn. */
 const ROLE_SIZE: Record<Role, number> = { tank: 88, attacker: 70, shooter: 64, hero: 124 };
 const MINER_SIZE = 66;
@@ -280,7 +285,7 @@ export class BattleScene extends Phaser.Scene {
         // A unit that hits by hand leans into each hit.
         const lunge = !moving && !shooter ? Math.sin(Math.PI * Math.min(1, swing * 3)) * 10 * facing : 0;
         // Units that stop at the same spot are drawn a little apart, so each one can be seen.
-        const x = f.x + ((f.id * 37) % 25) - 12;
+        const x = drawnX(f);
         const art = f.shiny ? shinyTexture(def.id) : creatureTexture(def.id);
         if (this.placeSprite(f.id, art, x + lunge, y - hop, size, facing === -1)) {
           g.fillStyle(color, 0.85).fillEllipse(x, y - 2, size * 0.8, 16);
@@ -334,12 +339,13 @@ export class BattleScene extends Phaser.Scene {
   private shoot(f: Fighter, fromX: number, y: number, paint: number): void {
     const facing = f.side === 'blue' ? 1 : -1;
     const enemyBaseX = f.side === 'blue' ? RED_BASE_X : BLUE_BASE_X;
-    // The hit was decided on the fighters as they stood before this step, so that is where the
-    // shot goes, even when it was the one that defeated its target.
-    const was = this.hitFrom.find((p) => p.id === f.id) ?? f;
-    const target = findTarget(was, this.hitFrom);
+    // The hit was decided on the fighters as they stood before this step, plus any that came out in
+    // it, so that is where the shot goes, even when it was the one that defeated its target.
+    const came = this.state.fighters.filter((n) => !this.hitFrom.some((p) => p.id === n.id));
+    const stood = [...this.hitFrom, ...came];
+    const target = findTarget(stood.find((p) => p.id === f.id) ?? f, stood);
     const reach = f.range + BASE_HALF_WIDTH;
-    const toX = target ? target.x : f.x + facing * Math.min(reach, Math.abs(enemyBaseX - f.x));
+    const toX = target ? drawnX(target) : f.x + facing * Math.min(reach, Math.abs(enemyBaseX - f.x));
     const shot = this.add.circle(fromX + facing * 20, y, 8, paint).setStrokeStyle(3, 0xffffff).setDepth(DEPTH.effects);
     this.tweens.add({ targets: shot, x: toX, duration: 180, onComplete: () => shot.destroy() });
   }

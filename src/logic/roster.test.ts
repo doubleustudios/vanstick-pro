@@ -267,7 +267,7 @@ describe('entries the loader must refuse', () => {
   it('every unit that is taken has whole, finite numbers to fight with', () => {
     for (const u of roster) {
       for (const n of [u.stats.maxHp, u.stats.attack, u.cost]) {
-        expect(Number.isFinite(n) && n > 0, `${u.id}: ${n}`).toBe(true);
+        expect(Number.isInteger(n) && n > 0, `${u.id}: ${n}`).toBe(true);
       }
     }
   });

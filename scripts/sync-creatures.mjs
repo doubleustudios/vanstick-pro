@@ -63,6 +63,31 @@ function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 }
 
+/**
+ * The commit of the VanMon checkout at `source`. The recorded commit must describe the files that
+ * are copied, so this refuses a folder that is not the top of its own git checkout, and a checkout
+ * whose creature data or art differs from that commit (changed, new or ignored files).
+ */
+export function vanmonCommit(source) {
+  let top;
+  try {
+    top = git(['rev-parse', '--show-toplevel'], source);
+  } catch {
+    throw new Error(`sync-creatures: ${source} is not a git checkout of VanMon`);
+  }
+  if (realpathSync(top) !== realpathSync(source)) {
+    throw new Error(`sync-creatures: ${source} is not the top folder of a VanMon checkout`);
+  }
+  const changed = git(
+    ['status', '--porcelain', '--untracked-files=all', '--ignored', '--', 'public/data/creatures.json', 'public/creatures'],
+    source,
+  );
+  if (changed !== '') {
+    throw new Error(`sync-creatures: commit VanMon's creature changes first. These are not in its last commit:\n${changed}`);
+  }
+  return git(['rev-parse', 'HEAD'], source);
+}
+
 function main() {
   const dest = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const given = process.argv[2];
@@ -74,16 +99,7 @@ function main() {
       git(['clone', '--depth', '1', '--quiet', VANMON_REPO, temp]);
       source = temp;
     }
-    // The recorded commit must describe the files that are copied: the folder has to be the top of
-    // its own git checkout, with no uncommitted change to the creature data or art.
-    if (realpathSync(git(['rev-parse', '--show-toplevel'], source)) !== realpathSync(source)) {
-      throw new Error(`sync-creatures: ${source} is not the top folder of a VanMon checkout`);
-    }
-    const changed = git(['status', '--porcelain', '--', 'public/data/creatures.json', 'public/creatures'], source);
-    if (changed !== '') {
-      throw new Error(`sync-creatures: commit VanMon's creature changes first, these are not committed:\n${changed}`);
-    }
-    const commit = git(['rev-parse', 'HEAD'], source);
+    const commit = vanmonCommit(source);
     const result = syncCreatures({ source, dest, commit });
     console.log(`Copied ${result.species} species and ${result.images.length} art files from VanMon ${commit}.`);
   } finally {
