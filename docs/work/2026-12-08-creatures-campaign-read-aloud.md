@@ -165,12 +165,13 @@ rigor:
 ## Tasks
 
 Slice #3: creature units
-- [ ] 1. Sync script copies creatures.json and every creature SVG from a VanMon checkout and writes
+- [~] 1. Sync script copies creatures.json and every creature SVG from a VanMon checkout and writes
       creatures.source.json with the commit. Run it once against vanmon 634bbe5. Add `npm run
       sync-creatures`. The copy function is exported and tested against temp folders (extend the
       vitest include to `scripts/**/*.test.ts`).
       files: scripts/sync-creatures.mjs, scripts/sync-creatures.test.ts, vite.config.ts, package.json,
       public/data/creatures.json, public/data/creatures.source.json, public/creatures/*.svg
+      commits: [4611862]
 - [ ] 2. Colour rule as a pure function: `colourMultiplier(attackerColour, defenderColour)` over
       VanMon's chart, with `'neutral'` for stick units.
       files: src/logic/colour.ts, src/logic/colour.test.ts
@@ -257,3 +258,4 @@ Wrap-up
   three recon agents answered the VanMon unknowns. The Notion card itself could not be opened from
   this session (no page-read tool), so the plan rests on the issue text and the approved proposal
   (wfrankn-intake proposals/42cb1879.../v2.md), which carry the same acceptance criteria.
+- task 1: implemented, 4 tests; synced 34 species and 34 SVGs from vanmon 634bbe5
