@@ -262,6 +262,37 @@ describe('a battle in a level', () => {
   });
 });
 
+describe('the boss battle', () => {
+  const boss = levelByNumber(11)!;
+
+  it('Red fields one Super Shadehog, with more health than any other unit in the battle', () => {
+    let s = createBattle({ roster, level: boss, seed: 2 });
+    const seen = new Map<number, { unit: string; side: string; maxHp: number }>();
+    for (let t = 0; t < boss.boss!.atMs + 5000; t += 50) {
+      if (t < boss.boss!.atMs - 100) expect(s.fighters.some((f) => f.unit === 'super-shadehog')).toBe(false);
+      // keep both bases standing so the whole stretch is played
+      s = stepBattle({ ...s, bases: { ...s.baseMax } }, 50);
+      for (const f of s.fighters) seen.set(f.id, { unit: f.unit, side: f.side, maxHp: f.maxHp });
+    }
+    const all = [...seen.values()];
+    const bosses = all.filter((f) => f.unit === 'super-shadehog');
+    expect(bosses).toHaveLength(1);
+    expect(bosses[0].side).toBe('red');
+    for (const other of all.filter((f) => f.unit !== 'super-shadehog')) {
+      expect(bosses[0].maxHp).toBeGreaterThan(other.maxHp);
+    }
+    for (const u of roster.filter((d) => d.id !== 'super-shadehog')) expect(bosses[0].maxHp).toBeGreaterThan(u.stats.maxHp);
+  });
+
+  it('other levels have no boss', () => {
+    let s = createBattle({ roster, level: levelByNumber(10), seed: 2 });
+    for (let t = 0; t < 120_000; t += 100) {
+      s = stepBattle({ ...s, bases: { ...s.baseMax } }, 100);
+      expect(s.fighters.some((f) => f.unit === 'super-shadehog')).toBe(false);
+    }
+  });
+});
+
 describe('every campaign level', () => {
   /**
    * A simple player with the units a child would have on reaching this level:

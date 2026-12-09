@@ -224,11 +224,12 @@ Slice #6: campaign
       (over three files: the level table and the computer that reads it have to change together to
       keep the build green)
       commits: [f1c8b8b]
-- [ ] 11. Level map and win flow: a Map scene with a tile per level (locked, open, won), tapping an
+- [~] 11. Level map and win flow: a Map scene with a tile per level (locked, open, won), tapping an
       open tile starts that level; a win saves progress, shows "You unlocked <creature>!" with its
       art and a 🔊 button, and returns to the map; Try again restarts the same level.
       files: src/scenes/MapScene.ts, src/scenes/EndScenes.ts, src/scenes/BattleScene.ts,
       src/session.ts, src/main.ts
+      commits: [217aaf0]
 
 Slice #7: boss
 - [ ] 12. Level 11 and the quiz rules: Super Shadehog as a hero unit (units.json, hero multipliers),
@@ -277,3 +278,4 @@ Wrap-up
 - task 8: implemented; checked in the browser pane: first tap calls speak, second tap calls cancel, and with a no-speech speaker the helper returns null
 - task 9: implemented, 26 tests
 - task 10: implemented; 18 level tests, 5 new computer/rng tests, 27 new battle tests (every level lost by an idle player and won by a simple one on 3 seeds). The first simple player (newest unit only) lost levels 7, 9 and 10 on some seeds; a player mixing its three newest units wins all, so the test uses that and the level numbers were left alone.
+- task 11: implemented; checked in the browser pane: new game shows only level 1 open, winning it unlocks Torch Guy and writes vanstick.save, a reload keeps it, level 2 shows the Torch Guy button and 'Fire beats leaf!', and a broken save starts a new game with the raw text under vanstick.save.backup

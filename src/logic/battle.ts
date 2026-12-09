@@ -36,6 +36,8 @@ export interface BattleState {
   baseMax: BaseHealth;
   /** Seed for the next random number (which unit Red sends). */
   rngSeed: number;
+  /** Time until Red's boss comes out, or null when the level has no boss or it has already come. */
+  bossLeftMs: number | null;
 }
 
 export interface BattleSetup {
@@ -56,6 +58,7 @@ export function createBattle(setup: BattleSetup = {}): BattleState {
     level,
     baseMax,
     rngSeed: (setup.seed ?? 1) | 0,
+    bossLeftMs: level.boss ? level.boss.atMs : null,
     roster,
     buyable: setup.buyable ?? ['miner', 'stick-fighter', ...roster.map((u) => u.id)],
     gold: STARTING_GOLD,
@@ -142,6 +145,15 @@ export function stepBattle(state: BattleState, dtMs: number): BattleState {
     fighters.push(spawnFighter(state.roster, pickUnit(state.level.red, roll.value), nextId++, 'red', RED_SPAWN_X));
   }
 
+  let bossLeftMs = state.bossLeftMs;
+  if (bossLeftMs !== null && state.level.boss) {
+    bossLeftMs -= dtMs;
+    if (bossLeftMs <= 0) {
+      fighters.push(spawnFighter(state.roster, state.level.boss.unit, nextId++, 'red', RED_SPAWN_X));
+      bossLeftMs = null;
+    }
+  }
+
   const combat = stepCombat(fighters, state.bases, dtMs, {
     blueBaseX: BLUE_BASE_X,
     redBaseX: RED_BASE_X,
@@ -157,6 +169,7 @@ export function stepBattle(state: BattleState, dtMs: number): BattleState {
     computerMsUntilNext: computer.msUntilNext,
     nextId,
     rngSeed,
+    bossLeftMs,
     outcome: outcomeFor(combat.bases),
   };
 }

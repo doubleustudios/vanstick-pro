@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import creatures from '../../public/data/creatures.json';
 import units from '../../public/data/units.json';
 import { pickUnit } from './computer';
-import { LEVELS, buyableUnits, isLevelOpen, levelByNumber, unlockFor, winLevel } from './levels';
+import { LEVELS, buyableUnits, isLevelOpen, levelByNumber, quizPending, unlockFor, winLevel, winQuiz } from './levels';
 import { nextRandom } from './rng';
 import { buildRoster } from './roster';
 import { newSave, type SaveFile } from './save';
@@ -153,5 +153,46 @@ describe('what the player can buy', () => {
   it('ignores an unlocked creature the game no longer has', () => {
     const save: SaveFile = { version: 1, levels_won: [1], unlocked: ['torch-guy', 'gone-creature'] };
     expect(buyableUnits(save, roster)).toEqual(['miner', 'stick-fighter', 'torch-guy']);
+  });
+});
+
+describe('the boss level', () => {
+  const boss = levelByNumber(11)!;
+
+  it('is level 11, where Red fields Super Shadehog', () => {
+    expect(boss.kind).toBe('boss');
+    expect(boss.boss?.unit).toBe('super-shadehog');
+    expect(boss.boss!.atMs).toBeGreaterThan(0);
+    expect(unlockFor(11, roster)).toMatchObject({ id: 'super-shadehog', role: 'hero' });
+  });
+
+  it('opens only after level 10 is won', () => {
+    expect(isLevelOpen(newSave(), 11)).toBe(false);
+    expect(isLevelOpen(winAll(9), 11)).toBe(false);
+    expect(isLevelOpen(winAll(10), 11)).toBe(true);
+  });
+
+  it('winning it is saved, but Super Shadehog is only won with the quiz', () => {
+    const won = winLevel(winAll(10), 11, roster);
+    expect(won.levels_won).toContain(11);
+    expect(won.unlocked).not.toContain('super-shadehog');
+    expect(quizPending(won, roster)).toBe(true);
+    expect(buyableUnits(won, roster)).not.toContain('super-shadehog');
+  });
+
+  it('passing the quiz adds Super Shadehog to the unit buttons, last', () => {
+    const done = winQuiz(winLevel(winAll(10), 11, roster), roster);
+    expect(done.unlocked).toContain('super-shadehog');
+    expect(done.levels_won).toContain(11);
+    expect(quizPending(done, roster)).toBe(false);
+    expect(buyableUnits(done, roster).at(-1)).toBe('super-shadehog');
+    expect(winQuiz(done, roster)).toEqual(done);
+  });
+
+  it('there is no quiz, and no Super Shadehog, before the boss is beaten', () => {
+    const before = winAll(10);
+    expect(quizPending(newSave(), roster)).toBe(false);
+    expect(quizPending(before, roster)).toBe(false);
+    expect(winQuiz(before, roster)).toEqual(before);
   });
 });

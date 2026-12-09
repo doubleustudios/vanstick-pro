@@ -75,6 +75,18 @@ describe('the real roster', () => {
   });
 });
 
+describe('the hero', () => {
+  it('Super Shadehog has more health than any other unit, and hits hardest', () => {
+    const hero = roster.find((u) => u.id === 'super-shadehog')!;
+    expect(hero).toMatchObject({ role: 'hero', colour: 'fire', unlockLevel: 11 });
+    for (const other of roster.filter((u) => u.id !== 'super-shadehog')) {
+      expect(hero.stats.maxHp).toBeGreaterThan(other.stats.maxHp);
+      expect(hero.stats.attack).toBeGreaterThan(other.stats.attack);
+    }
+    expect(hero.stats.maxHp).toBeGreaterThan(STICK_FIGHTER.maxHp);
+  });
+});
+
 describe('role stats', () => {
   const species = (creatures as { species: { baseStats: { hp: number; attack: number; defense: number } }[] }).species;
 

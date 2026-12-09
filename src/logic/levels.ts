@@ -20,6 +20,8 @@ export interface LevelDef {
   redBaseHp: number;
   /** Red's army: each time the timer runs out, one of these comes, picked by weight. */
   red: WaveEntry[];
+  /** A boss level: Red fields this one unit, once, this long into the battle. */
+  boss?: { unit: string; atMs: number };
 }
 
 const STICK = 'stick-fighter';
@@ -115,6 +117,17 @@ export const LEVELS: readonly LevelDef[] = [
       w('leafbun', 2),
     ],
   },
+  // The boss: Super Shadehog marches out part-way through, with fire creatures around it.
+  // Water beats fire, so Puddlefin, Bubbloo and Accelerator are the units to send.
+  {
+    number: 11,
+    kind: 'boss',
+    firstWaveMs: 6000,
+    intervalMs: 8500,
+    redBaseHp: 700,
+    red: [w(STICK, 2), w('torch-guy', 2), w('shadehog', 2), w('toastle', 1), w('rollout', 1), w('accelerator', 1)],
+    boss: { unit: 'super-shadehog', atMs: 40_000 },
+  },
 ];
 
 export function levelByNumber(number: number): LevelDef | undefined {
@@ -134,16 +147,35 @@ export function isLevelOpen(save: SaveFile, level: number): boolean {
 
 /**
  * The progress after winning a level: the level is marked won (which opens the next one) and its
- * creature joins the unlocked list. Winning it again, or "winning" a level that is not open,
- * changes nothing. Returns a new save; the one passed in is not changed.
+ * creature joins the unlocked list. A hero is the exception: beating the boss is saved, but
+ * Super Shadehog only joins after the quiz (winQuiz). Winning a level again, or "winning" a level
+ * that is not open, changes nothing. Returns a new save; the one passed in is not changed.
  */
 export function winLevel(save: SaveFile, level: number, roster: readonly UnitDef[]): SaveFile {
   if (!isLevelOpen(save, level)) return save;
   const levels_won = save.levels_won.includes(level) ? save.levels_won : [...save.levels_won, level].sort((a, b) => a - b);
   const unit = unlockFor(level, roster);
-  const unlocked = unit && !save.unlocked.includes(unit.id) ? [...save.unlocked, unit.id] : save.unlocked;
+  const unlocked =
+    unit && unit.role !== 'hero' && !save.unlocked.includes(unit.id) ? [...save.unlocked, unit.id] : save.unlocked;
   if (levels_won === save.levels_won && unlocked === save.unlocked) return save;
   return { ...save, levels_won, unlocked };
+}
+
+/** The heroes whose boss level is won but who have not joined yet: they are waiting on the quiz. */
+function heroesToWin(save: SaveFile, roster: readonly UnitDef[]): UnitDef[] {
+  return roster.filter((u) => u.role === 'hero' && save.levels_won.includes(u.unlockLevel) && !save.unlocked.includes(u.id));
+}
+
+/** True when the boss is beaten and the quiz for Super Shadehog has not been passed yet. */
+export function quizPending(save: SaveFile, roster: readonly UnitDef[]): boolean {
+  return heroesToWin(save, roster).length > 0;
+}
+
+/** The progress after passing the quiz: the hero joins the unlocked list. Before the boss is beaten it changes nothing. */
+export function winQuiz(save: SaveFile, roster: readonly UnitDef[]): SaveFile {
+  const heroes = heroesToWin(save, roster);
+  if (heroes.length === 0) return save;
+  return { ...save, unlocked: [...save.unlocked, ...heroes.map((u) => u.id)] };
 }
 
 /** The unit buttons: the miner, the stick fighter, then every unlocked creature in unlock order. */
