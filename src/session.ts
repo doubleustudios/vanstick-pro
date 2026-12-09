@@ -1,4 +1,4 @@
-import { winLevel } from './logic/levels';
+import { quizPending, winLevel, winQuiz } from './logic/levels';
 import type { UnitDef } from './logic/roster';
 import { browserStore, loadSave, writeSave, type KeyValueStore, type SaveFile } from './logic/save';
 
@@ -24,6 +24,18 @@ class Session {
     this.write();
     const newId = this.save.unlocked.find((id) => !before.unlocked.includes(id));
     return roster.find((u) => u.id === newId);
+  }
+
+  /** True when the boss is beaten and the quiz for the hero is still to be passed. */
+  quizPending(roster: readonly UnitDef[]): boolean {
+    return quizPending(this.save, roster);
+  }
+
+  /** Record a passed quiz: the hero joins the unit buttons. */
+  passQuiz(roster: readonly UnitDef[]): void {
+    const before = this.save;
+    this.save = winQuiz(before, roster);
+    if (this.save !== before) this.write();
   }
 
   private write(): void {

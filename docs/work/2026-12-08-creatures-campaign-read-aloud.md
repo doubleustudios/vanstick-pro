@@ -232,12 +232,13 @@ Slice #6: campaign
       commits: [217aaf0]
 
 Slice #7: boss
-- [ ] 12. Level 11 and the quiz rules: Super Shadehog as a hero unit (units.json, hero multipliers),
+- [~] 12. Level 11 and the quiz rules: Super Shadehog as a hero unit (units.json, hero multipliers),
       level 11 in the table with Red fielding it, and pure quiz rules: the ported question generator
       plus `answerQuiz(state, choice)` that counts three right answers and swaps in a new question
       after a wrong one. Tests cover the generator, the quiz flow, "opens after 10" and boss health.
       files: src/logic/mathQuiz.ts, src/logic/mathQuiz.test.ts, src/logic/levels.ts,
       src/logic/levels.test.ts, public/data/units.json, src/logic/rules.ts, src/logic/roster.test.ts
+      commits: [7ce6070]
 - [ ] 13. Quiz screen: after the boss win (already saved) the quiz shows a sum and three big number
       buttons with a 🔊 button; a wrong tap shows and reads the right answer then a new question;
       three right answers unlock and save Super Shadehog. The map's boss tile reopens the quiz while
@@ -279,3 +280,4 @@ Wrap-up
 - task 9: implemented, 26 tests
 - task 10: implemented; 18 level tests, 5 new computer/rng tests, 27 new battle tests (every level lost by an idle player and won by a simple one on 3 seeds). The first simple player (newest unit only) lost levels 7, 9 and 10 on some seeds; a player mixing its three newest units wins all, so the test uses that and the level numbers were left alone.
 - task 11: implemented; checked in the browser pane: new game shows only level 1 open, winning it unlocks Torch Guy and writes vanstick.save, a reload keeps it, level 2 shows the Torch Guy button and 'Fire beats leaf!', and a broken save starts a new game with the raw text under vanstick.save.backup
+- task 12: implemented; 13 quiz tests, 5 boss-level tests, 1 hero test, 4 boss battle tests. Also touched src/logic/battle.ts and battle.test.ts (not in the task's file list): the boss has to be spawned by the battle step.

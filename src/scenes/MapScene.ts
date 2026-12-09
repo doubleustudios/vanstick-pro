@@ -5,13 +5,21 @@ import { session } from '../session';
 import { speakerButton, textStyle } from '../ui';
 import { creatureTexture, rosterOf } from './BootScene';
 
-const TILE_W = 190;
-const TILE_H = 170;
+interface Tile {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
-/** Where each level's tile goes: the ten campaign levels in two rows of five. */
-function tilePlace(level: LevelDef): { x: number; y: number } {
+/**
+ * Where each level's tile goes: the ten campaign levels in two rows of five on the left, and the
+ * boss in one tall tile on the right.
+ */
+function tilePlace(level: LevelDef): Tile {
+  if (level.kind === 'boss') return { x: 1130, y: 310, width: 230, height: 340 };
   const i = level.number - 1;
-  return { x: 220 + (i % 5) * 210, y: 270 + Math.floor(i / 5) * 200 };
+  return { x: 125 + (i % 5) * 195, y: 220 + Math.floor(i / 5) * 180, width: 175, height: 160 };
 }
 
 /** The level map: one tile per level. A new game has only level 1 open. */
@@ -25,18 +33,22 @@ export class MapScene extends Phaser.Scene {
     this.add.graphics().fillStyle(0x5fae4e, 1).fillRect(0, WORLD_HEIGHT - 70, WORLD_WIDTH, 70);
 
     const title = 'Pick a level!';
-    this.add.text(WORLD_WIDTH / 2, 80, title, textStyle(72, '#ffe27a')).setOrigin(0.5);
-    speakerButton(this, WORLD_WIDTH / 2 + 300, 80, () => `${title} Tap a number to play. Win to get a new creature.`);
+    this.add.text(WORLD_WIDTH / 2, 66, title, textStyle(64, '#ffe27a')).setOrigin(0.5);
+    speakerButton(this, WORLD_WIDTH / 2 + 280, 66, () => `${title} Tap a number to play. Win to get a new creature.`);
 
     for (const level of LEVELS) this.addTile(level);
   }
 
   private addTile(level: LevelDef): void {
-    const { x, y } = tilePlace(level);
+    const { x, y, width: TILE_W, height: TILE_H } = tilePlace(level);
+    const roster = rosterOf(this);
     const won = session.save.levels_won.includes(level.number);
     const open = isLevelOpen(session.save, level.number);
-    const prize = unlockFor(level.number, rosterOf(this));
-    const color = won ? 0x3b9a4f : open ? 0x2f6fe0 : 0x8a93a0;
+    const prize = unlockFor(level.number, roster);
+    // The boss is beaten but its quiz is not passed yet: the tile opens the quiz.
+    const quiz = level.kind === 'boss' && won && session.quizPending(roster);
+    const got = won && !quiz;
+    const color = level.kind === 'boss' ? (got ? 0x3b9a4f : open ? 0x8e44ad : 0x8a93a0) : won ? 0x3b9a4f : open ? 0x2f6fe0 : 0x8a93a0;
 
     const bg = this.add.graphics();
     bg.fillStyle(0x1d2b3a, 0.35).fillRoundedRect(-TILE_W / 2 + 4, -TILE_H / 2 + 6, TILE_W, TILE_H, 26);
@@ -48,11 +60,13 @@ export class MapScene extends Phaser.Scene {
 
     // The creature this level gives: in full colour once won, a shadow until then.
     if (prize && this.textures.exists(creatureTexture(prize.id))) {
-      const art = this.add.image(34, 22, creatureTexture(prize.id)).setDisplaySize(104, 104);
-      if (!won) art.setTintFill(0x1d2b3a).setAlpha(open ? 0.55 : 0.3);
+      const size = level.kind === 'boss' ? 190 : 100;
+      const art = this.add.image(level.kind === 'boss' ? 0 : 30, level.kind === 'boss' ? 40 : 22, creatureTexture(prize.id));
+      art.setDisplaySize(size, size);
+      if (!got) art.setTintFill(0x1d2b3a).setAlpha(open ? 0.55 : 0.3);
       children.push(art);
     }
-    const badge = won ? '⭐' : open ? '' : '🔒';
+    const badge = got ? '⭐' : quiz ? '➕' : open ? '' : '🔒';
     if (badge) children.push(this.add.text(TILE_W / 2 - 14, -TILE_H / 2 + 10, badge, { fontSize: '40px' }).setOrigin(1, 0));
 
     const tile = this.add.container(x, y, children);
@@ -69,10 +83,10 @@ export class MapScene extends Phaser.Scene {
         scale: 0.92,
         duration: 70,
         yoyo: true,
-        onComplete: () => this.scene.start('Battle', { level: level.number }),
+        onComplete: () => (quiz ? this.scene.start('Quiz') : this.scene.start('Battle', { level: level.number })),
       });
     });
     // The next level to play gently bounces so it is easy to find.
-    if (open && !won) this.tweens.add({ targets: tile, scale: 1.06, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    if (open && !got) this.tweens.add({ targets: tile, scale: 1.06, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 }

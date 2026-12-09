@@ -3,6 +3,7 @@ import { BattleScene } from './scenes/BattleScene';
 import { BootScene } from './scenes/BootScene';
 import { TryAgainScene, WinScene } from './scenes/EndScenes';
 import { MapScene } from './scenes/MapScene';
+import { QuizScene } from './scenes/QuizScene';
 import { WORLD_HEIGHT, WORLD_WIDTH } from './logic/rules';
 import { unlockSpeechOnFirstTouch } from './speech';
 
@@ -19,7 +20,7 @@ const game = new Phaser.Game({
   input: {
     activePointers: 3,
   },
-  scene: [BootScene, MapScene, BattleScene, WinScene, TryAgainScene],
+  scene: [BootScene, MapScene, BattleScene, WinScene, TryAgainScene, QuizScene],
 });
 
 // iOS only speaks after a touch has started speech once.

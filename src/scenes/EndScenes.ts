@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BLUE, RED, drawBase } from '../draw';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/rules';
+import { session } from '../session';
 import { bigButton, speakerButton, textStyle } from '../ui';
 import { creatureTexture, rosterOf } from './BootScene';
 
@@ -30,7 +31,11 @@ export class WinScene extends Phaser.Scene {
     backdrop(this, 0x3a7be8, 0x9fd0ff);
     this.add.text(WORLD_WIDTH / 2, 110, 'You win!', textStyle(110, '#ffe27a')).setOrigin(0.5);
 
-    const prize = rosterOf(this).find((u) => u.id === this.unlocked);
+    const roster = rosterOf(this);
+    const prize = roster.find((u) => u.id === this.unlocked);
+    // After the boss, the quiz is next: three right answers win the hero.
+    const quizNext = session.quizPending(roster);
+    const hero = roster.find((u) => u.role === 'hero');
     let message = 'You knocked down the Red base!';
     if (prize) {
       message = `You unlocked ${prize.name}!`;
@@ -38,12 +43,18 @@ export class WinScene extends Phaser.Scene {
         const art = this.add.image(WORLD_WIDTH / 2, 320, creatureTexture(prize.id)).setDisplaySize(230, 230);
         this.tweens.add({ targets: art, y: 300, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
+    } else if (quizNext && hero) {
+      message = `You beat ${hero.name}!\nNow answer 3 questions!`;
+      if (this.textures.exists(creatureTexture(hero.id))) {
+        this.add.image(WORLD_WIDTH / 2, 320, creatureTexture(hero.id)).setDisplaySize(230, 230);
+      }
     } else {
       drawBase(this.add.graphics(), WORLD_WIDTH / 2, 420, BLUE, 1);
     }
-    const text = this.add.text(WORLD_WIDTH / 2, 480, message, textStyle(44)).setOrigin(0.5);
-    speakerButton(this, WORLD_WIDTH / 2 + text.width / 2 + 60, 480, () => `You win! ${message}`);
-    bigButton(this, WORLD_WIDTH / 2, 610, 380, 120, 'Next', 0x3b9a4f, () => this.scene.start('Map'));
+    const text = this.add.text(WORLD_WIDTH / 2, 480, message, { ...textStyle(40), align: 'center' }).setOrigin(0.5);
+    const speakX = Math.min(WORLD_WIDTH - 60, WORLD_WIDTH / 2 + text.width / 2 + 60);
+    speakerButton(this, speakX, 480, () => `You win! ${message}`);
+    bigButton(this, WORLD_WIDTH / 2, 610, 380, 120, 'Next', 0x3b9a4f, () => this.scene.start(quizNext ? 'Quiz' : 'Map'));
     this.cheer();
   }
 
