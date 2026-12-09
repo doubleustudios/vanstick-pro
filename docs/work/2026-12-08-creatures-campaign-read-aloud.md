@@ -186,10 +186,11 @@ Slice #3: creature units
       the colour rule, and a long-range unit hits before it reaches its target.
       files: src/logic/combat.ts, src/logic/combat.test.ts
       commits: [46b6c7a]
-- [ ] 5. Battle rules buy and spawn roster units: `createBattle` takes the roster and the list of
+- [~] 5. Battle rules buy and spawn roster units: `createBattle` takes the roster and the list of
       buyable unit ids; `buyUnit` accepts a creature unit id, charges its cost and spawns it at the
       Blue base. Existing miner and fighter behaviour unchanged.
       files: src/logic/battle.ts, src/logic/battle.test.ts
+      commits: [4633080]
 - [ ] 6. Battle screen shows creatures: a Boot scene loads creatures.json, units.json and the SVG
       art; unit buttons are laid out by a tested pure function and show art and cost; creature units
       are drawn with their art, a team-colour ring and a health bar; shooters show a small shot.
@@ -265,3 +266,4 @@ Wrap-up
 - task 2: implemented, 6 tests
 - task 3: implemented, 14 tests
 - task 4: implemented, 8 new tests (23 in file)
+- task 5: implemented, 8 new tests (21 in file)

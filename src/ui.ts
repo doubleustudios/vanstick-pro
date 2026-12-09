@@ -63,3 +63,93 @@ export function bigButton(
     },
   };
 }
+
+export interface UnitButtonOptions {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  color: number;
+  cost: number;
+  /** Shown above the cost when the button is tall enough. */
+  name: string;
+  /** Creature art to show; when missing (or not loaded) `draw` is used instead. */
+  texture?: string;
+  draw?: (g: Phaser.GameObjects.Graphics, x: number, footY: number) => void;
+  onTap: () => void;
+}
+
+/** The paint for each creature colour, used on buttons and next to health bars. */
+export const COLOUR_PAINT: Record<string, number> = {
+  fire: 0xe8663a,
+  water: 0x3a8fe8,
+  leaf: 0x3b9a4f,
+  electric: 0xe0b020,
+  rock: 0x8b7a66,
+  wind: 0x7fb8c8,
+  neutral: 0x6b7280,
+};
+
+/**
+ * A unit button: the unit's picture on the left and its gold cost (with a coin) on the right.
+ * Big buttons also show the unit's name.
+ */
+export function unitButton(scene: Phaser.Scene, o: UnitButtonOptions): BigButton {
+  const { width, height } = o;
+  const radius = Math.min(24, height / 3);
+  const bg = scene.add.graphics();
+  bg.fillStyle(0x1d2b3a, 0.35).fillRoundedRect(-width / 2 + 3, -height / 2 + 5, width, height, radius);
+  bg.fillStyle(o.color, 1).fillRoundedRect(-width / 2, -height / 2, width, height, radius);
+  bg.lineStyle(4, 0xffffff, 0.9).strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
+  const children: Phaser.GameObjects.GameObject[] = [bg];
+
+  const artSize = height - 12;
+  const artX = -width / 2 + 8 + artSize / 2;
+  if (o.texture && scene.textures.exists(o.texture)) {
+    children.push(scene.add.image(artX, 0, o.texture).setDisplaySize(artSize, artSize));
+  } else if (o.draw) {
+    // The stick drawings are about 70 tall; shrink them to fit a small button.
+    const icon = scene.add.graphics().setPosition(artX, 0).setScale(Math.min(1, (height - 12) / 76));
+    o.draw(icon, 0, 34);
+    children.push(icon);
+  }
+
+  const big = height >= 100;
+  const textLeft = artX + artSize / 2 + 6;
+  const textMid = (textLeft + width / 2 - 6) / 2;
+  const costSize = big ? 38 : 30;
+  const costY = big ? 22 : 0;
+  const coin = scene.add.graphics();
+  const cost = scene.add.text(0, costY, String(o.cost), textStyle(costSize, '#ffe27a')).setOrigin(0, 0.5);
+  const coinR = costSize * 0.36;
+  const total = coinR * 2 + 6 + cost.width;
+  const start = textMid - total / 2;
+  coin.fillStyle(0xd99a00, 1).fillCircle(start + coinR, costY + 2, coinR);
+  coin.fillStyle(0xffc83d, 1).fillCircle(start + coinR, costY, coinR);
+  cost.setX(start + coinR * 2 + 6);
+  children.push(coin, cost);
+  if (big) {
+    const name = scene.add.text(textMid, -26, o.name, textStyle(26)).setOrigin(0.5);
+    const room = width / 2 - 6 - textLeft;
+    if (name.width > room) name.setScale(room / name.width);
+    children.push(name);
+  }
+
+  const container = scene.add.container(o.x, o.y, children);
+  container.setSize(width, height);
+  container.setInteractive({ useHandCursor: true });
+
+  let enabled = true;
+  container.on('pointerdown', () => {
+    scene.tweens.add({ targets: container, scale: 0.92, duration: 70, yoyo: true });
+    if (enabled) o.onTap();
+  });
+
+  return {
+    container,
+    setEnabled(value: boolean) {
+      enabled = value;
+      container.setAlpha(value ? 1 : 0.45);
+    },
+  };
+}
