@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BLUE, RED, drawBase } from '../draw';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/rules';
-import { bigButton, textStyle } from '../ui';
+import { bigButton, speakerButton, textStyle } from '../ui';
 
 function backdrop(scene: Phaser.Scene, top: number, bottom: number): void {
   scene.add.graphics().fillGradientStyle(top, top, bottom, bottom, 1).fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
@@ -17,7 +17,9 @@ export class WinScene extends Phaser.Scene {
     const g = this.add.graphics();
     drawBase(g, WORLD_WIDTH / 2, 420, BLUE, 1);
     this.add.text(WORLD_WIDTH / 2, 120, 'You win!', textStyle(110, '#ffe27a')).setOrigin(0.5);
-    this.add.text(WORLD_WIDTH / 2, 480, 'You knocked down the Red base!', textStyle(40)).setOrigin(0.5);
+    const message = 'You knocked down the Red base!';
+    this.add.text(WORLD_WIDTH / 2, 480, message, textStyle(40)).setOrigin(0.5);
+    speakerButton(this, WORLD_WIDTH / 2 + 400, 480, () => `You win! ${message}`);
     bigButton(this, WORLD_WIDTH / 2, 600, 380, 120, 'Play again', 0x3b9a4f, () => this.scene.start('Battle'));
     this.cheer();
   }
@@ -54,12 +56,9 @@ export class TryAgainScene extends Phaser.Scene {
     const g = this.add.graphics();
     drawBase(g, WORLD_WIDTH / 2, 420, RED, -1);
     this.add.text(WORLD_WIDTH / 2, 120, 'Good try!', textStyle(100, '#ffe27a')).setOrigin(0.5);
-    this.add
-      .text(WORLD_WIDTH / 2, 480, 'Red got your base this time.\nMore miners make more gold!', {
-        ...textStyle(36),
-        align: 'center',
-      })
-      .setOrigin(0.5);
+    const message = 'Red got your base this time.\nMore miners make more gold!';
+    this.add.text(WORLD_WIDTH / 2, 480, message, { ...textStyle(36), align: 'center' }).setOrigin(0.5);
+    speakerButton(this, WORLD_WIDTH / 2 + 360, 480, () => `Good try! ${message}`);
     bigButton(this, WORLD_WIDTH / 2, 620, 380, 120, 'Try again', 0x3b9a4f, () => this.scene.start('Battle'));
   }
 }

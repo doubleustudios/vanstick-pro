@@ -3,6 +3,7 @@ import { BattleScene } from './scenes/BattleScene';
 import { BootScene } from './scenes/BootScene';
 import { TryAgainScene, WinScene } from './scenes/EndScenes';
 import { WORLD_HEIGHT, WORLD_WIDTH } from './logic/rules';
+import { unlockSpeechOnFirstTouch } from './speech';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -19,6 +20,9 @@ const game = new Phaser.Game({
   },
   scene: [BootScene, BattleScene, WinScene, TryAgainScene],
 });
+
+// iOS only speaks after a touch has started speech once.
+unlockSpeechOnFirstTouch(document);
 
 // Handy for checking the game from the browser console.
 (window as unknown as { vanstick: Phaser.Game }).vanstick = game;

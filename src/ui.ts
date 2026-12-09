@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { speaker as sharedSpeaker, type Speaker } from './speech';
 
 export const FONT = '"Trebuchet MS", "Arial Rounded MT Bold", Arial, sans-serif';
 
@@ -152,4 +153,52 @@ export function unitButton(scene: Phaser.Scene, o: UnitButtonOptions): BigButton
       container.setAlpha(value ? 1 : 0.45);
     },
   };
+}
+
+/**
+ * A 🔊 button that reads `getText()` aloud. Tapping it again while it is speaking stops the speech.
+ * On a browser with no speech it draws nothing and returns null, and the game plays on without it.
+ * Speech stops when the scene is left.
+ */
+export function speakerButton(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  getText: () => string,
+  size = 72,
+  speaker: Speaker = sharedSpeaker,
+): Phaser.GameObjects.Container | null {
+  if (!speaker.supported) return null;
+
+  const bg = scene.add.graphics();
+  const paint = (speaking: boolean) => {
+    bg.clear();
+    bg.fillStyle(0x1d2b3a, 0.35).fillRoundedRect(-size / 2 + 3, -size / 2 + 5, size, size, 18);
+    bg.fillStyle(speaking ? 0xffc83d : 0x4fb3e8, 1).fillRoundedRect(-size / 2, -size / 2, size, size, 18);
+    bg.lineStyle(4, 0xffffff, 0.9).strokeRoundedRect(-size / 2, -size / 2, size, size, 18);
+  };
+  paint(false);
+  const icon = scene.add.text(0, 0, '🔊', { fontSize: `${Math.round(size * 0.5)}px` }).setOrigin(0.5);
+  const container = scene.add.container(x, y, [bg, icon]);
+  container.setSize(size, size);
+  container.setInteractive({ useHandCursor: true });
+  // On pointerup, not pointerdown: iOS only allows speech to start as a touch ends.
+  container.on('pointerup', () => {
+    scene.tweens.add({ targets: container, scale: 0.9, duration: 70, yoyo: true });
+    speaker.toggle(getText());
+  });
+
+  // The button turns gold while a line is being spoken, so a second tap to stop makes sense.
+  let shown = false;
+  const watch = () => {
+    if (speaker.speaking === shown) return;
+    shown = speaker.speaking;
+    paint(shown);
+  };
+  scene.events.on(Phaser.Scenes.Events.UPDATE, watch);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    scene.events.off(Phaser.Scenes.Events.UPDATE, watch);
+    speaker.stop();
+  });
+  return container;
 }

@@ -200,9 +200,10 @@ Slice #3: creature units
       commits: [5adccf5]
 
 Slice #4: read-aloud
-- [ ] 7. Speech logic: port VanMon's speaker and add `speaking` state (cleared on end, error, stop)
+- [~] 7. Speech logic: port VanMon's speaker and add `speaking` state (cleared on end, error, stop)
       and `toggle(text)`, so a second tap stops. Tested with a fake engine, including no engine.
       files: src/ui/speech.ts, src/ui/speech.test.ts
+      commits: [8680168]
 - [ ] 8. 🔊 buttons: a `speakerButton(scene, x, y, getText)` helper that draws nothing when speech
       is unsupported, placed on the battle message, win screen and Try again screen. Speech stops
       when a scene shuts down; iOS speech is unlocked on first touch.
@@ -269,3 +270,4 @@ Wrap-up
 - task 4: implemented, 8 new tests (23 in file)
 - task 5: implemented, 8 new tests (21 in file)
 - task 6: implemented, 5 layout tests; checked in the browser pane (11 buttons, creature sprites, Rock Man miners, no console errors). Also added .claude/launch.json for the dev preview, which is outside the task's file list.
+- task 7: implemented, 15 tests. The file is src/speech.ts, not the planned src/ui/speech.ts: src/ui.ts already exists and a src/ui/ folder beside it would be confusing.

@@ -6,7 +6,7 @@ import { layoutButtons } from '../logic/layout';
 import type { UnitDef } from '../logic/roster';
 import { BASE_HALF_WIDTH, BASE_MAX_HP, BLUE_BASE_X, MINE_X, RED_BASE_X, WORLD_HEIGHT, WORLD_WIDTH, type Role } from '../logic/rules';
 import { BLUE, GOLD, INK, RED, drawBase, drawCoin, drawHealthBar, drawMine, drawStick } from '../draw';
-import { COLOUR_PAINT, textStyle, unitButton, type BigButton } from '../ui';
+import { COLOUR_PAINT, speakerButton, textStyle, unitButton, type BigButton } from '../ui';
 import { MINER_SPECIES, creatureTexture, rosterOf } from './BootScene';
 
 const GROUND_Y = 540;
@@ -63,8 +63,11 @@ export class BattleScene extends Phaser.Scene {
     drawCoin(coin, 60, 50, 24);
     this.goldText = this.add.text(96, 50, '', textStyle(44, '#ffe27a')).setOrigin(0, 0.5).setDepth(DEPTH.hud);
 
+    const message = 'Knock down the Red base!';
+    const speak = speakerButton(this, WORLD_WIDTH - 56, 50, () => message, 64);
+    speak?.setDepth(DEPTH.hud);
     this.add
-      .text(WORLD_WIDTH - 40, 50, 'Knock down the Red base!', textStyle(30))
+      .text(speak ? WORLD_WIDTH - 104 : WORLD_WIDTH - 40, 50, message, textStyle(30))
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
