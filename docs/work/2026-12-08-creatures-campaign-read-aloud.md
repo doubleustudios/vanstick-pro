@@ -172,9 +172,10 @@ Slice #3: creature units
       files: scripts/sync-creatures.mjs, scripts/sync-creatures.test.ts, vite.config.ts, package.json,
       public/data/creatures.json, public/data/creatures.source.json, public/creatures/*.svg
       commits: [4611862]
-- [ ] 2. Colour rule as a pure function: `colourMultiplier(attackerColour, defenderColour)` over
+- [~] 2. Colour rule as a pure function: `colourMultiplier(attackerColour, defenderColour)` over
       VanMon's chart, with `'neutral'` for stick units.
       files: src/logic/colour.ts, src/logic/colour.test.ts
+      commits: [87517fc]
 - [ ] 3. Roster: units.json (the nine starters) plus a loader that joins it to creatures.json,
       derives each unit's stats from baseStats and its role, and leaves out unknown species with a
       warning. Role multipliers live in rules.ts. Tests cover the role relations over the whole
@@ -259,3 +260,4 @@ Wrap-up
   this session (no page-read tool), so the plan rests on the issue text and the approved proposal
   (wfrankn-intake proposals/42cb1879.../v2.md), which carry the same acceptance criteria.
 - task 1: implemented, 4 tests; synced 34 species and 34 SVGs from vanmon 634bbe5
+- task 2: implemented, 6 tests

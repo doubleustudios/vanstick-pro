@@ -1,0 +1,13 @@
+{
+  "units": [
+    { "species": "torch-guy", "role": "attacker", "cost": 80, "unlock_level": 1 },
+    { "species": "puddlefin", "role": "shooter", "cost": 90, "unlock_level": 2 },
+    { "species": "sproutle", "role": "tank", "cost": 100, "unlock_level": 3 },
+    { "species": "bubbloo", "role": "tank", "cost": 100, "unlock_level": 4 },
+    { "species": "shadehog", "role": "shooter", "cost": 90, "unlock_level": 5 },
+    { "species": "rollout", "role": "attacker", "cost": 80, "unlock_level": 6 },
+    { "species": "accelerator", "role": "attacker", "cost": 80, "unlock_level": 7 },
+    { "species": "toastle", "role": "tank", "cost": 100, "unlock_level": 8 },
+    { "species": "leafbun", "role": "shooter", "cost": 90, "unlock_level": 9 }
+  ]
+}
