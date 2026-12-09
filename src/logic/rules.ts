@@ -52,3 +52,32 @@ export const COMPUTER = {
   firstWaveMs: 8000,
   intervalMs: 10000,
 } as const;
+
+/** What a creature does on the field. units.json gives each creature one role. */
+export type Role = 'tank' | 'attacker' | 'shooter' | 'hero';
+
+export interface RoleRules {
+  /** A unit's health is (VanMon hp + defense) times this. */
+  hpFactor: number;
+  /** A unit's hit is VanMon attack times this. */
+  attackFactor: number;
+  range: number;
+  speed: number; // px per second
+  attackCooldownMs: number;
+}
+
+/**
+ * How a role turns a creature's VanMon stats into a unit.
+ * Tank: lots of health, slow. Attacker: fast, hits hard. Shooter: hits from far away, little health.
+ * Hero: the most of everything (Super Shadehog).
+ * The health factors are far enough apart that any tank out-lasts any attacker, whichever creatures get the roles.
+ */
+export const ROLES: Record<Role, RoleRules> = {
+  tank: { hpFactor: 2, attackFactor: 0.18, range: 40, speed: 45, attackCooldownMs: 900 },
+  attacker: { hpFactor: 0.8, attackFactor: 0.25, range: 40, speed: 100, attackCooldownMs: 700 },
+  shooter: { hpFactor: 0.55, attackFactor: 0.2, range: 220, speed: 60, attackCooldownMs: 1000 },
+  hero: { hpFactor: 6, attackFactor: 0.45, range: 60, speed: 75, attackCooldownMs: 700 },
+};
+
+/** The highest level a unit can unlock at: ten levels, the boss and six bonus levels. */
+export const LAST_LEVEL = 17;
