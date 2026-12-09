@@ -1,0 +1,343 @@
+{
+  "moves": [
+    { "id": "bump", "name": "Bump", "type": "normal", "power": 35 },
+    { "id": "bonk", "name": "Bonk", "type": "normal", "power": 35 },
+    { "id": "swipe", "name": "Swipe", "type": "normal", "power": 35 },
+    { "id": "spark", "name": "Spark", "type": "fire", "power": 45 },
+    { "id": "flame-dash", "name": "Flame Dash", "type": "fire", "power": 50 },
+    { "id": "splash-shot", "name": "Splash Shot", "type": "water", "power": 45 },
+    { "id": "bubble-pop", "name": "Bubble Pop", "type": "water", "power": 50 },
+    { "id": "leaf-toss", "name": "Leaf Toss", "type": "leaf", "power": 45 },
+    { "id": "vine-swing", "name": "Vine Swing", "type": "leaf", "power": 50 },
+    { "id": "zoom-roll", "name": "Zoom Roll", "type": "normal", "power": 35 },
+    { "id": "tail-whirl", "name": "Tail Whirl", "type": "normal", "power": 35 },
+    { "id": "night-dash", "name": "Night Dash", "type": "normal", "power": 35 },
+    { "id": "wave-dash", "name": "Wave Dash", "type": "water", "power": 45 },
+    { "id": "leaf-twister", "name": "Leaf Twister", "type": "leaf", "power": 45 },
+    { "id": "ember-skate", "name": "Ember Skate", "type": "fire", "power": 50 },
+    { "id": "zap", "name": "Zap", "type": "electric", "power": 45 },
+    { "id": "thunder-hop", "name": "Thunder Hop", "type": "electric", "power": 50 },
+    { "id": "pebble-toss", "name": "Pebble Toss", "type": "rock", "power": 45 },
+    { "id": "boulder-roll", "name": "Boulder Roll", "type": "rock", "power": 50 },
+    { "id": "gust", "name": "Gust", "type": "wind", "power": 45 },
+    { "id": "whirly-puff", "name": "Whirly Puff", "type": "wind", "power": 50 }
+  ],
+  "species": [
+    {
+      "id": "emberpup",
+      "name": "Emberpup",
+      "type": "fire",
+      "image": "emberpup.svg",
+      "baseStats": { "hp": 50, "attack": 55, "defense": 45 },
+      "moves": ["bump", "spark"],
+      "areas": ["route"]
+    },
+    {
+      "id": "toastle",
+      "name": "Toastle",
+      "type": "fire",
+      "image": "toastle.svg",
+      "baseStats": { "hp": 60, "attack": 45, "defense": 55 },
+      "moves": ["bonk", "flame-dash"],
+      "areas": ["route"]
+    },
+    {
+      "id": "puddlefin",
+      "name": "Puddlefin",
+      "type": "water",
+      "image": "puddlefin.svg",
+      "baseStats": { "hp": 55, "attack": 50, "defense": 50 },
+      "moves": ["bump", "splash-shot"],
+      "areas": ["pond"]
+    },
+    {
+      "id": "bubbloo",
+      "name": "Bubbloo",
+      "type": "water",
+      "image": "bubbloo.svg",
+      "baseStats": { "hp": 65, "attack": 40, "defense": 50 },
+      "moves": ["bonk", "bubble-pop"],
+      "areas": ["pond"]
+    },
+    {
+      "id": "sproutle",
+      "name": "Sproutle",
+      "type": "leaf",
+      "image": "sproutle.svg",
+      "baseStats": { "hp": 55, "attack": 45, "defense": 55 },
+      "moves": ["bump", "leaf-toss"],
+      "areas": ["route", "pond"]
+    },
+    {
+      "id": "leafbun",
+      "name": "Leafbun",
+      "type": "leaf",
+      "image": "leafbun.svg",
+      "baseStats": { "hp": 45, "attack": 55, "defense": 45 },
+      "moves": ["swipe", "vine-swing"],
+      "areas": ["route"]
+    },
+    {
+      "id": "zoomhog",
+      "name": "Zoomhog",
+      "type": "water",
+      "image": "zoomhog.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["zoom-roll", "wave-dash"],
+      "areas": ["route", "pond"]
+    },
+    {
+      "id": "twintail",
+      "name": "Twintail",
+      "type": "leaf",
+      "image": "twintail.svg",
+      "baseStats": { "hp": 55, "attack": 45, "defense": 50 },
+      "moves": ["tail-whirl", "leaf-twister"],
+      "areas": ["route"]
+    },
+    {
+      "id": "shadehog",
+      "name": "Shadehog",
+      "type": "fire",
+      "image": "shadehog.svg",
+      "baseStats": { "hp": 50, "attack": 60, "defense": 40 },
+      "moves": ["night-dash", "ember-skate"],
+      "areas": ["route"]
+    },
+    {
+      "id": "super-shadehog",
+      "name": "Super Shadehog",
+      "type": "fire",
+      "image": "super-shadehog.svg",
+      "baseStats": { "hp": 55, "attack": 65, "defense": 45 },
+      "moves": ["night-dash", "flame-dash"],
+      "wild": false
+    },
+    {
+      "id": "shiny-zoomhog",
+      "name": "Shiny Zoomhog",
+      "type": "water",
+      "image": "shiny-zoomhog.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["zoom-roll", "wave-dash"],
+      "areas": ["pond"],
+      "rare": true
+    },
+    {
+      "id": "xpeoon",
+      "name": "Xpeoon",
+      "type": "fire",
+      "image": "xpeoon.svg",
+      "baseStats": { "hp": 55, "attack": 50, "defense": 45 },
+      "moves": ["swipe", "spark"],
+      "areas": ["pond"]
+    },
+    {
+      "id": "shiny-twintail",
+      "name": "Shiny Twintail",
+      "type": "leaf",
+      "image": "shiny-twintail.svg",
+      "baseStats": { "hp": 55, "attack": 45, "defense": 50 },
+      "moves": ["tail-whirl", "leaf-twister"],
+      "areas": ["route"],
+      "rare": true
+    },
+    {
+      "id": "shiny-shadehog",
+      "name": "Shiny Shadehog",
+      "type": "fire",
+      "image": "shiny-shadehog.svg",
+      "baseStats": { "hp": 50, "attack": 60, "defense": 40 },
+      "moves": ["night-dash", "ember-skate"],
+      "areas": ["route"],
+      "rare": true
+    },
+    {
+      "id": "zoomhog-exe",
+      "name": "Zoomhog.exe",
+      "type": "fire",
+      "image": "zoomhog-exe.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["zoom-roll", "flame-dash"],
+      "areas": ["route", "pond"]
+    },
+    {
+      "id": "torch-guy",
+      "name": "Torch Guy",
+      "type": "fire",
+      "image": "torch-guy.svg",
+      "baseStats": { "hp": 50, "attack": 55, "defense": 45 },
+      "moves": ["bonk", "spark"],
+      "areas": ["valley"]
+    },
+    {
+      "id": "shiny-torch-guy",
+      "name": "Shiny Torch Guy",
+      "type": "fire",
+      "image": "shiny-torch-guy.svg",
+      "baseStats": { "hp": 50, "attack": 55, "defense": 45 },
+      "moves": ["bonk", "spark"],
+      "areas": ["valley"],
+      "rare": true
+    },
+    {
+      "id": "accelerator",
+      "name": "Accelerator",
+      "type": "water",
+      "image": "accelerator.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["zoom-roll", "wave-dash"],
+      "areas": ["valley"]
+    },
+    {
+      "id": "shiny-accelerator",
+      "name": "Shiny Accelerator",
+      "type": "water",
+      "image": "shiny-accelerator.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["zoom-roll", "wave-dash"],
+      "areas": ["valley"],
+      "rare": true
+    },
+    {
+      "id": "punchidna",
+      "name": "Punchidna",
+      "type": "fire",
+      "image": "punchidna.svg",
+      "baseStats": { "hp": 50, "attack": 60, "defense": 45 },
+      "moves": ["bonk", "flame-dash"],
+      "areas": ["route", "pond"]
+    },
+    {
+      "id": "shiny-sproutle",
+      "name": "Shiny Sproutle",
+      "type": "leaf",
+      "image": "shiny-sproutle.svg",
+      "baseStats": { "hp": 55, "attack": 45, "defense": 55 },
+      "moves": ["bump", "leaf-toss"],
+      "areas": ["route", "pond"],
+      "rare": true
+    },
+    {
+      "id": "rollout",
+      "name": "Rollout",
+      "type": "leaf",
+      "image": "rollout.svg",
+      "baseStats": { "hp": 50, "attack": 45, "defense": 60 },
+      "moves": ["zoom-roll", "vine-swing"],
+      "areas": ["valley"]
+    },
+    {
+      "id": "shiny-rollout",
+      "name": "Shiny Rollout",
+      "type": "leaf",
+      "image": "shiny-rollout.svg",
+      "baseStats": { "hp": 50, "attack": 45, "defense": 60 },
+      "moves": ["zoom-roll", "vine-swing"],
+      "areas": ["valley"],
+      "rare": true
+    },
+    {
+      "id": "tidepop",
+      "name": "Tidepop",
+      "type": "water",
+      "image": "tidepop.svg",
+      "baseStats": { "hp": 50, "attack": 50, "defense": 50 },
+      "moves": ["bonk", "splash-shot"],
+      "areas": ["pond"]
+    },
+    {
+      "id": "zappit",
+      "name": "Zappit",
+      "type": "electric",
+      "image": "zappit.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["bump", "zap"],
+      "areas": ["route"]
+    },
+    {
+      "id": "shiny-rock-man",
+      "name": "Shiny Rock Man",
+      "type": "rock",
+      "image": "shiny-rock-man.svg",
+      "baseStats": { "hp": 50, "attack": 45, "defense": 60 },
+      "moves": ["bonk", "pebble-toss"],
+      "areas": ["pond"],
+      "rare": true
+    },
+    {
+      "id": "cindertail",
+      "name": "Cindertail",
+      "type": "fire",
+      "image": "cindertail.svg",
+      "baseStats": { "hp": 50, "attack": 55, "defense": 45 },
+      "moves": ["swipe", "flame-dash"],
+      "areas": ["route"]
+    },
+    {
+      "id": "splashwing",
+      "name": "Splashwing",
+      "type": "water",
+      "image": "splashwing.svg",
+      "baseStats": { "hp": 45, "attack": 55, "defense": 50 },
+      "moves": ["swipe", "wave-dash"],
+      "areas": ["pond"]
+    },
+    {
+      "id": "blazepuff",
+      "name": "Blazepuff",
+      "type": "fire",
+      "image": "blazepuff.svg",
+      "baseStats": { "hp": 60, "attack": 45, "defense": 45 },
+      "moves": ["bump", "spark"],
+      "areas": ["pond"]
+    },
+    {
+      "id": "scorcho",
+      "name": "Scorcho",
+      "type": "fire",
+      "image": "scorcho.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["bump", "flame-dash"],
+      "areas": ["route"]
+    },
+    {
+      "id": "shiny-zappit",
+      "name": "Shiny Zappit",
+      "type": "electric",
+      "image": "shiny-zappit.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["bump", "zap"],
+      "areas": ["route"],
+      "rare": true
+    },
+    {
+      "id": "ghost-zappit",
+      "name": "Ghost Zappit",
+      "type": "wind",
+      "image": "ghost-zappit.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["bump", "whirly-puff"],
+      "areas": ["route"],
+      "rare": true
+    },
+    {
+      "id": "rock-man",
+      "name": "Rock Man",
+      "type": "rock",
+      "image": "rock-man.svg",
+      "baseStats": { "hp": 50, "attack": 45, "defense": 60 },
+      "moves": ["bonk", "pebble-toss"],
+      "areas": ["pond"]
+    },
+    {
+      "id": "blastwing",
+      "name": "Blastwing",
+      "type": "wind",
+      "image": "blastwing.svg",
+      "baseStats": { "hp": 50, "attack": 55, "defense": 45 },
+      "moves": ["swipe", "gust"],
+      "areas": ["route"]
+    }
+  ]
+}
