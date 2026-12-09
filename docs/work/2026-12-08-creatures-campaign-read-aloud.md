@@ -176,11 +176,12 @@ Slice #3: creature units
       VanMon's chart, with `'neutral'` for stick units.
       files: src/logic/colour.ts, src/logic/colour.test.ts
       commits: [87517fc]
-- [ ] 3. Roster: units.json (the nine starters) plus a loader that joins it to creatures.json,
+- [~] 3. Roster: units.json (the nine starters) plus a loader that joins it to creatures.json,
       derives each unit's stats from baseStats and its role, and leaves out unknown species with a
       warning. Role multipliers live in rules.ts. Tests cover the role relations over the whole
       roster and the unknown-species case.
       files: public/data/units.json, src/logic/roster.ts, src/logic/roster.test.ts, src/logic/rules.ts
+      commits: [705c2fb]
 - [ ] 4. Combat uses colour and range: fighters carry a colour and unit id, hits are multiplied by
       the colour rule, and a long-range unit hits before it reaches its target.
       files: src/logic/combat.ts, src/logic/combat.test.ts
@@ -261,3 +262,4 @@ Wrap-up
   (wfrankn-intake proposals/42cb1879.../v2.md), which carry the same acceptance criteria.
 - task 1: implemented, 4 tests; synced 34 species and 34 SVGs from vanmon 634bbe5
 - task 2: implemented, 6 tests
+- task 3: implemented, 14 tests

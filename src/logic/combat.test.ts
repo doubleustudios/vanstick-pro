@@ -110,3 +110,84 @@ describe('a combat step', () => {
     expect(r.bases.blue).toBe(0);
   });
 });
+
+describe('the colour rule in combat', () => {
+  const hp = { hp: 100, maxHp: 100 };
+
+  it('a fire unit deals double to leaf and half to water', () => {
+    const r = stepCombat(
+      [blue(1, 480, { colour: 'fire', ...hp }), red(2, 510, { colour: 'leaf', ...hp })],
+      fullBases,
+      16,
+      field,
+    );
+    expect(r.fighters.find((f) => f.id === 2)!.hp).toBe(80); // 10 x 2
+    expect(r.fighters.find((f) => f.id === 1)!.hp).toBe(95); // 10 x 0.5
+
+    const w = stepCombat(
+      [blue(1, 480, { colour: 'fire', ...hp }), red(2, 510, { colour: 'water', ...hp })],
+      fullBases,
+      16,
+      field,
+    );
+    expect(w.fighters.find((f) => f.id === 2)!.hp).toBe(95);
+    expect(w.fighters.find((f) => f.id === 1)!.hp).toBe(80);
+  });
+
+  it('stick units deal and take normal damage against every colour', () => {
+    for (const colour of ['fire', 'water', 'leaf'] as const) {
+      const r = stepCombat([blue(1, 480, hp), red(2, 510, { colour, ...hp })], fullBases, 16, field);
+      expect(r.fighters.find((f) => f.id === 1)!.hp).toBe(90);
+      expect(r.fighters.find((f) => f.id === 2)!.hp).toBe(90);
+    }
+  });
+
+  it('a new fighter is a neutral stick fighter unless told otherwise', () => {
+    expect(createFighter(1, 'blue', 0, stats)).toMatchObject({ colour: 'neutral', unit: 'stick-fighter' });
+    expect(createFighter(1, 'blue', 0, stats, { colour: 'leaf', unit: 'sproutle' })).toMatchObject({
+      colour: 'leaf',
+      unit: 'sproutle',
+    });
+  });
+
+  it('a halved hit still does at least 1 damage', () => {
+    const r = stepCombat(
+      [blue(1, 480, { colour: 'fire', attack: 1, ...hp }), red(2, 510, { colour: 'water', ...hp })],
+      fullBases,
+      16,
+      field,
+    );
+    expect(r.fighters.find((f) => f.id === 2)!.hp).toBe(99);
+  });
+
+  it('colour makes no difference to a base', () => {
+    const r = stepCombat([blue(1, 950, { colour: 'fire' })], fullBases, 16, field);
+    expect(r.bases.red).toBe(90);
+  });
+});
+
+describe('a shooter', () => {
+  const shooter = (id: number, x: number) => blue(id, x, { range: 220 });
+
+  it('damages an enemy before reaching it, and stands still while it shoots', () => {
+    const r = stepCombat([shooter(1, 300), red(2, 500)], fullBases, 16, field);
+    const s = r.fighters.find((f) => f.id === 1)!;
+    const enemy = r.fighters.find((f) => f.id === 2)!;
+    expect(enemy.hp).toBe(20); // hit from 200 away
+    expect(s.x).toBe(300);
+    expect(s.hp).toBe(30); // the enemy cannot reach back yet
+    expect(enemy.x).toBeLessThan(500); // it keeps walking toward the shooter
+    expect(Math.abs(enemy.x - s.x)).toBeGreaterThan(enemy.range);
+  });
+
+  it('walks on when nothing is within its range', () => {
+    const r = stepCombat([shooter(1, 100), red(2, 900)], fullBases, 1000, field);
+    expect(r.fighters.find((f) => f.id === 1)!.x).toBeCloseTo(200);
+  });
+
+  it('hits the enemy base from its range', () => {
+    const r = stepCombat([shooter(1, 740)], fullBases, 16, field);
+    expect(r.bases.red).toBe(90);
+    expect(r.fighters[0].x).toBe(740);
+  });
+});

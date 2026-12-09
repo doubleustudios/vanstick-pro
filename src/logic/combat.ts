@@ -1,8 +1,13 @@
+import { colourMultiplier, type UnitColour } from './colour';
 import type { FighterStats, Side } from './rules';
 
 export interface Fighter {
   id: number;
   side: Side;
+  /** What it is: 'stick-fighter' or a creature's species id. */
+  unit: string;
+  /** Its colour for the colour rule; stick fighters are neutral. */
+  colour: UnitColour;
   x: number;
   hp: number;
   maxHp: number;
@@ -14,10 +19,18 @@ export interface Fighter {
   cooldownLeftMs: number;
 }
 
-export function createFighter(id: number, side: Side, x: number, stats: FighterStats): Fighter {
+export function createFighter(
+  id: number,
+  side: Side,
+  x: number,
+  stats: FighterStats,
+  kind: { unit?: string; colour?: UnitColour } = {},
+): Fighter {
   return {
     id,
     side,
+    unit: kind.unit ?? 'stick-fighter',
+    colour: kind.colour ?? 'neutral',
     x,
     hp: stats.maxHp,
     maxHp: stats.maxHp,
@@ -32,6 +45,11 @@ export function createFighter(id: number, side: Side, x: number, stats: FighterS
 /** Health after a hit. Never below zero. */
 export function applyDamage(hp: number, damage: number): number {
   return Math.max(0, hp - Math.max(0, damage));
+}
+
+/** What one hit does to this defender: attack times the colour rule, a whole number, at least 1. */
+export function hitDamage(attacker: Pick<Fighter, 'attack' | 'colour'>, defender: Pick<Fighter, 'colour'>): number {
+  return Math.max(1, Math.round(attacker.attack * colourMultiplier(attacker.colour, defender.colour)));
 }
 
 export function isDefeated(hp: number): boolean {
@@ -89,8 +107,9 @@ export interface CombatField {
 
 /**
  * Advance every fighter by dtMs.
- * A fighter that meets an enemy stops and hits it; one that reaches the enemy base hits the base;
- * otherwise it marches on. Hits all land at once, then fighters at zero health are removed.
+ * A fighter with an enemy inside its range stops and hits it (a shooter's range is long, so it
+ * hits before the enemy reaches it); one that reaches the enemy base hits the base; otherwise it
+ * marches on. A hit on another unit is changed by the colour rule; a hit on a base is not. Hits all land at once, then fighters at zero health are removed.
  */
 export function stepCombat(
   fighters: readonly Fighter[],
@@ -109,7 +128,7 @@ export function stepCombat(
 
     if (target) {
       if (next.cooldownLeftMs === 0) {
-        damage.set(target.id, (damage.get(target.id) ?? 0) + f.attack);
+        damage.set(target.id, (damage.get(target.id) ?? 0) + hitDamage(f, target));
         next.cooldownLeftMs = f.attackCooldownMs;
       }
     } else if (reachesBase(f, enemyBaseX, field.baseHalfWidth)) {
