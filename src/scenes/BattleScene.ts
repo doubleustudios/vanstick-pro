@@ -1,12 +1,15 @@
 import Phaser from 'phaser';
 import { buyUnit, createBattle, stepBattle, unitCost, type BattleState } from '../logic/battle';
+import { colourMultiplier, type Colour } from '../logic/colour';
 import { findTarget, type Fighter } from '../logic/combat';
 import { canAfford } from '../logic/gold';
 import { layoutButtons } from '../logic/layout';
+import { LEVELS, buyableUnits, isLevelOpen, levelByNumber, unlockFor, type LevelDef } from '../logic/levels';
 import type { UnitDef } from '../logic/roster';
-import { BASE_HALF_WIDTH, BASE_MAX_HP, BLUE_BASE_X, MINE_X, RED_BASE_X, WORLD_HEIGHT, WORLD_WIDTH, type Role } from '../logic/rules';
+import { BASE_HALF_WIDTH, BLUE_BASE_X, MINE_X, RED_BASE_X, WORLD_HEIGHT, WORLD_WIDTH, type Role } from '../logic/rules';
 import { BLUE, GOLD, INK, RED, drawBase, drawCoin, drawHealthBar, drawMine, drawStick } from '../draw';
-import { COLOUR_PAINT, speakerButton, textStyle, unitButton, type BigButton } from '../ui';
+import { session } from '../session';
+import { COLOUR_PAINT, bigButton, speakerButton, textStyle, unitButton, type BigButton } from '../ui';
 import { MINER_SPECIES, creatureTexture, rosterOf } from './BootScene';
 
 const GROUND_Y = 540;
@@ -35,9 +38,16 @@ export class BattleScene extends Phaser.Scene {
   private lastX = new Map<number, number>();
   private lastCooldown = new Map<number, number>();
   private ending = false;
+  private level: LevelDef = LEVELS[0];
 
   constructor() {
     super('Battle');
+  }
+
+  /** Started with { level } from the map. A level that is not open yet falls back to level 1. */
+  init(data: { level?: number }): void {
+    const wanted = levelByNumber(data.level ?? 1);
+    this.level = wanted && isLevelOpen(session.save, wanted.number) ? wanted : LEVELS[0];
   }
 
   /** The current rules state, for tests and debugging in the browser. */
@@ -48,7 +58,12 @@ export class BattleScene extends Phaser.Scene {
   create(): void {
     const roster = rosterOf(this);
     this.units = new Map(roster.map((u) => [u.id, u]));
-    this.state = createBattle({ roster });
+    this.state = createBattle({
+      roster,
+      level: this.level,
+      buyable: buyableUnits(session.save, roster),
+      seed: Date.now(),
+    });
     this.sprites.clear();
     this.buttons.clear();
     this.lastX.clear();
@@ -63,13 +78,17 @@ export class BattleScene extends Phaser.Scene {
     drawCoin(coin, 60, 50, 24);
     this.goldText = this.add.text(96, 50, '', textStyle(44, '#ffe27a')).setOrigin(0, 0.5).setDepth(DEPTH.hud);
 
-    const message = 'Knock down the Red base!';
+    const message = this.levelMessage();
     const speak = speakerButton(this, WORLD_WIDTH - 56, 50, () => message, 64);
     speak?.setDepth(DEPTH.hud);
     this.add
       .text(speak ? WORLD_WIDTH - 104 : WORLD_WIDTH - 40, 50, message, textStyle(30))
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
+
+    this.add.text(300, 50, `Level ${this.level.number}`, textStyle(36)).setOrigin(0, 0.5).setDepth(DEPTH.hud);
+    const map = bigButton(this, 540, 50, 160, 76, 'Map', 0x6b7280, () => this.scene.start('Map'));
+    map.container.setDepth(DEPTH.hud);
 
     this.makeButtons();
     this.refreshHud();
@@ -87,9 +106,35 @@ export class BattleScene extends Phaser.Scene {
 
     if (this.state.outcome !== 'playing') {
       this.ending = true;
-      const next = this.state.outcome === 'won' ? 'Win' : 'TryAgain';
-      this.time.delayedCall(900, () => this.scene.start(next));
+      const level = this.level.number;
+      if (this.state.outcome === 'won') {
+        // Saved straight away, so closing the game on the win screen keeps the win.
+        const unlocked = session.win(level, this.state.roster)?.id;
+        this.time.delayedCall(900, () => this.scene.start('Win', { level, unlocked }));
+      } else {
+        this.time.delayedCall(900, () => this.scene.start('TryAgain', { level }));
+      }
     }
+  }
+
+  /**
+   * The line at the top of the battle. When the newest creature beats the colour Red mostly
+   * sends (levels 2 to 4 are built that way), it says so: that is how the colour rule is taught.
+   */
+  private levelMessage(): string {
+    const newest = unlockFor(this.level.number - 1, this.state.roster);
+    const weights = new Map<Colour, number>();
+    for (const entry of this.level.red) {
+      const colour = this.units.get(entry.unit)?.colour;
+      if (colour) weights.set(colour, (weights.get(colour) ?? 0) + entry.weight);
+    }
+    const main = [...weights].sort((a, b) => b[1] - a[1])[0];
+    const total = [...weights.values()].reduce((sum, n) => sum + n, 0);
+    if (newest && main && main[1] > total / 2 && colourMultiplier(newest.colour, main[0]) === 2) {
+      const cap = (word: string) => word[0].toUpperCase() + word.slice(1);
+      return `${cap(newest.colour)} beats ${main[0]}! Send ${newest.name}!`;
+    }
+    return 'Knock down the Red base!';
   }
 
   private buy(kind: string): void {
@@ -174,8 +219,8 @@ export class BattleScene extends Phaser.Scene {
     const bars = this.bars;
     bars.clear();
 
-    drawHealthBar(bars, BLUE_BASE_X, GROUND_Y - 260, 130, 16, this.state.bases.blue / BASE_MAX_HP, BLUE);
-    drawHealthBar(bars, RED_BASE_X, GROUND_Y - 260, 130, 16, this.state.bases.red / BASE_MAX_HP, RED);
+    drawHealthBar(bars, BLUE_BASE_X, GROUND_Y - 260, 130, 16, this.state.bases.blue / this.state.baseMax.blue, BLUE);
+    drawHealthBar(bars, RED_BASE_X, GROUND_Y - 260, 130, 16, this.state.bases.red / this.state.baseMax.red, RED);
 
     const seen = new Map<number, number>();
     const cooldowns = new Map<number, number>();

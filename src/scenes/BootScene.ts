@@ -61,7 +61,7 @@ export class BootScene extends Phaser.Scene {
       if (!wanted.has(s.id)) continue;
       this.load.svg(creatureTexture(s.id), `creatures/${s.image}`, { width: ART_SIZE, height: ART_SIZE });
     }
-    this.load.once(Phaser.Loader.Events.COMPLETE, () => this.scene.start('Battle'));
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => this.scene.start('Map'));
     this.load.start();
   }
 }

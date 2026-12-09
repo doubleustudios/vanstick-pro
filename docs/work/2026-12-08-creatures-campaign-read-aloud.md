@@ -215,7 +215,7 @@ Slice #6: campaign
       injected store, a browser store that falls back to memory, and the backup of unreadable saves.
       files: src/logic/save.ts, src/logic/save.test.ts
       commits: [53cf218]
-- [ ] 10. Level table and progress rules for levels 1 to 10: each level's Red unit mix, wave timing
+- [~] 10. Level table and progress rules for levels 1 to 10: each level's Red unit mix, wave timing
       and base health; `isLevelOpen`, `winLevel` (adds the level and its creature), `buyableUnits`.
       The computer picks Red units from the level's mix with the seeded generator, and `createBattle`
       takes a level. Tests cover the table, unlock order and the colour mix of levels 2 to 4.
@@ -223,6 +223,7 @@ Slice #6: campaign
       src/logic/computer.test.ts, src/logic/battle.ts, src/logic/battle.test.ts, src/logic/rng.ts
       (over three files: the level table and the computer that reads it have to change together to
       keep the build green)
+      commits: [f1c8b8b]
 - [ ] 11. Level map and win flow: a Map scene with a tile per level (locked, open, won), tapping an
       open tile starts that level; a win saves progress, shows "You unlocked <creature>!" with its
       art and a 🔊 button, and returns to the map; Try again restarts the same level.
@@ -275,3 +276,4 @@ Wrap-up
 - task 7: implemented, 15 tests. The file is src/speech.ts, not the planned src/ui/speech.ts: src/ui.ts already exists and a src/ui/ folder beside it would be confusing.
 - task 8: implemented; checked in the browser pane: first tap calls speak, second tap calls cancel, and with a no-speech speaker the helper returns null
 - task 9: implemented, 26 tests
+- task 10: implemented; 18 level tests, 5 new computer/rng tests, 27 new battle tests (every level lost by an idle player and won by a simple one on 3 seeds). The first simple player (newest unit only) lost levels 7, 9 and 10 on some seeds; a player mixing its three newest units wins all, so the test uses that and the level numbers were left alone.
