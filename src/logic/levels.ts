@@ -128,7 +128,59 @@ export const LEVELS: readonly LevelDef[] = [
     red: [w(STICK, 2), w('torch-guy', 2), w('shadehog', 2), w('toastle', 1), w('rollout', 1), w('accelerator', 1)],
     boss: { unit: 'super-shadehog', atMs: 40_000 },
   },
+  // Bonus levels: all six open once the boss is beaten. Each sends the creature it gives.
+  {
+    number: 12,
+    kind: 'bonus',
+    firstWaveMs: 6000,
+    intervalMs: 8000,
+    redBaseHp: 600,
+    red: [w(STICK, 1), w('emberpup', 3), w('torch-guy', 2), w('toastle', 1), w('leafbun', 2), w('rollout', 1)],
+  },
+  {
+    number: 13,
+    kind: 'bonus',
+    firstWaveMs: 6000,
+    intervalMs: 8000,
+    redBaseHp: 600,
+    red: [w(STICK, 1), w('zoomhog', 3), w('accelerator', 2), w('bubbloo', 1), w('puddlefin', 2), w('shadehog', 1)],
+  },
+  {
+    number: 14,
+    kind: 'bonus',
+    firstWaveMs: 6000,
+    intervalMs: 7500,
+    redBaseHp: 650,
+    red: [w(STICK, 1), w('twintail', 3), w('sproutle', 1), w('leafbun', 2), w('rollout', 2), w('puddlefin', 1)],
+  },
+  {
+    number: 15,
+    kind: 'bonus',
+    firstWaveMs: 6000,
+    intervalMs: 7500,
+    redBaseHp: 650,
+    red: [w(STICK, 1), w('xpeoon', 3), w('shadehog', 2), w('torch-guy', 2), w('toastle', 1), w('accelerator', 1)],
+  },
+  {
+    number: 16,
+    kind: 'bonus',
+    firstWaveMs: 5000,
+    intervalMs: 7000,
+    redBaseHp: 700,
+    red: [w(STICK, 1), w('zoomhog-exe', 3), w('zoomhog', 2), w('emberpup', 2), w('bubbloo', 1), w('leafbun', 1)],
+  },
+  {
+    number: 17,
+    kind: 'bonus',
+    firstWaveMs: 5000,
+    intervalMs: 7500,
+    redBaseHp: 700,
+    red: [w(STICK, 2), w('punchidna', 3), w('xpeoon', 2), w('twintail', 1), w('accelerator', 1), w('rollout', 1)],
+  },
 ];
+
+/** The boss level: winning it opens the bonus levels. */
+const BOSS_LEVEL = 11;
 
 export function levelByNumber(number: number): LevelDef | undefined {
   return LEVELS.find((l) => l.number === number);
@@ -139,9 +191,14 @@ export function unlockFor(level: number, roster: readonly UnitDef[]): UnitDef | 
   return roster.find((u) => u.unlockLevel === level);
 }
 
-/** Level 1 is always open; every other level opens when the one before it is won. */
+/**
+ * Level 1 is always open. A campaign level and the boss open when the level before is won.
+ * The six bonus levels all open together when the boss is beaten.
+ */
 export function isLevelOpen(save: SaveFile, level: number): boolean {
-  if (!levelByNumber(level)) return false;
+  const def = levelByNumber(level);
+  if (!def) return false;
+  if (def.kind === 'bonus') return save.levels_won.includes(BOSS_LEVEL);
   return level === 1 || save.levels_won.includes(level - 1);
 }
 

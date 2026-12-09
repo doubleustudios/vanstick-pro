@@ -196,3 +196,64 @@ describe('the boss level', () => {
     expect(winQuiz(before, roster)).toEqual(before);
   });
 });
+
+describe('the bonus levels', () => {
+  const bossBeaten = () => winLevel(winAll(10), 11, roster);
+
+  it('are the six levels 12 to 17', () => {
+    const bonus = LEVELS.filter((l) => l.kind === 'bonus');
+    expect(bonus.map((l) => l.number)).toEqual([12, 13, 14, 15, 16, 17]);
+    expect(LEVELS.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  });
+
+  it('unlock Emberpup, Zoomhog, Twintail, Xpeoon, Zoomhog.exe and Punchidna, one each, in that order', () => {
+    expect([12, 13, 14, 15, 16, 17].map((n) => unlockFor(n, roster)?.name)).toEqual([
+      'Emberpup',
+      'Zoomhog',
+      'Twintail',
+      'Xpeoon',
+      'Zoomhog.exe',
+      'Punchidna',
+    ]);
+  });
+
+  it('are all closed until the boss is beaten, and all six open once it is', () => {
+    for (let n = 12; n <= 17; n++) {
+      expect(isLevelOpen(newSave(), n)).toBe(false);
+      expect(isLevelOpen(winAll(10), n)).toBe(false);
+      expect(isLevelOpen(bossBeaten(), n)).toBe(true);
+    }
+  });
+
+  it('do not need the quiz to be passed', () => {
+    const save = bossBeaten();
+    expect(quizPending(save, roster)).toBe(true);
+    expect(isLevelOpen(save, 12)).toBe(true);
+  });
+
+  it('each win adds its creature, in whatever order they are played', () => {
+    let save = bossBeaten();
+    save = winLevel(save, 15, roster);
+    expect(save.unlocked.at(-1)).toBe('xpeoon');
+    save = winLevel(save, 12, roster);
+    expect(save.unlocked.slice(-2)).toEqual(['xpeoon', 'emberpup']);
+    expect(save.levels_won.slice(-3)).toEqual([11, 12, 15]);
+    // the buttons still come in unlock order
+    expect(buyableUnits(save, roster).slice(-2)).toEqual(['emberpup', 'xpeoon']);
+  });
+
+  it('winning everything gives all sixteen creatures', () => {
+    let save = winQuiz(bossBeaten(), roster);
+    for (let n = 12; n <= 17; n++) save = winLevel(save, n, roster);
+    expect(save.unlocked).toHaveLength(16);
+    expect(buyableUnits(save, roster)).toHaveLength(18);
+    expect(new Set(save.unlocked).size).toBe(16);
+  });
+
+  it('each one sends the creature it gives, so the child meets it first', () => {
+    for (let n = 12; n <= 17; n++) {
+      const prize = unlockFor(n, roster)!;
+      expect(levelByNumber(n)!.red.map((e) => e.unit)).toContain(prize.id);
+    }
+  });
+});

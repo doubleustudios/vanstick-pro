@@ -239,11 +239,12 @@ Slice #7: boss
       files: src/logic/mathQuiz.ts, src/logic/mathQuiz.test.ts, src/logic/levels.ts,
       src/logic/levels.test.ts, public/data/units.json, src/logic/rules.ts, src/logic/roster.test.ts
       commits: [7ce6070]
-- [ ] 13. Quiz screen: after the boss win (already saved) the quiz shows a sum and three big number
+- [~] 13. Quiz screen: after the boss win (already saved) the quiz shows a sum and three big number
       buttons with a 🔊 button; a wrong tap shows and reads the right answer then a new question;
       three right answers unlock and save Super Shadehog. The map's boss tile reopens the quiz while
       level 11 is won and Super Shadehog is not yet unlocked.
       files: src/scenes/QuizScene.ts, src/scenes/EndScenes.ts, src/scenes/MapScene.ts, src/main.ts
+      commits: [d28ec89]
 
 Slice #8: bonus levels and shinies
 - [ ] 14. Bonus levels 12 to 17 with their six units, opened by winning level 11, shown on the map.
@@ -281,3 +282,4 @@ Wrap-up
 - task 10: implemented; 18 level tests, 5 new computer/rng tests, 27 new battle tests (every level lost by an idle player and won by a simple one on 3 seeds). The first simple player (newest unit only) lost levels 7, 9 and 10 on some seeds; a player mixing its three newest units wins all, so the test uses that and the level numbers were left alone.
 - task 11: implemented; checked in the browser pane: new game shows only level 1 open, winning it unlocks Torch Guy and writes vanstick.save, a reload keeps it, level 2 shows the Torch Guy button and 'Fire beats leaf!', and a broken save starts a new game with the raw text under vanstick.save.backup
 - task 12: implemented; 13 quiz tests, 5 boss-level tests, 1 hero test, 4 boss battle tests. Also touched src/logic/battle.ts and battle.test.ts (not in the task's file list): the boss has to be spawned by the battle step.
+- task 13: implemented; checked in the browser pane: boss tile appears after level 10, a boss win saves level 11 without the hero, the win screen leads to the quiz, a wrong answer shows '1 + 6 = 7' and reads it then asks a new sum, three right answers save super-shadehog, and the boss tile reopens the quiz while it is pending. Also touched src/session.ts (not in the task's file list) for quizPending and passQuiz.

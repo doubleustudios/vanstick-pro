@@ -13,11 +13,12 @@ interface Tile {
 }
 
 /**
- * Where each level's tile goes: the ten campaign levels in two rows of five on the left, and the
- * boss in one tall tile on the right.
+ * Where each level's tile goes: the ten campaign levels in two rows of five on the left, the boss
+ * in one tall tile on the right, and the six bonus levels in a row along the bottom.
  */
-function tilePlace(level: LevelDef): Tile {
+function tilePlace(level: LevelDef, bonusIndex: number): Tile {
   if (level.kind === 'boss') return { x: 1130, y: 310, width: 230, height: 340 };
+  if (level.kind === 'bonus') return { x: 125 + bonusIndex * 195, y: 590, width: 175, height: 160 };
   const i = level.number - 1;
   return { x: 125 + (i % 5) * 195, y: 220 + Math.floor(i / 5) * 180, width: 175, height: 160 };
 }
@@ -30,17 +31,22 @@ export class MapScene extends Phaser.Scene {
 
   create(): void {
     this.add.graphics().fillGradientStyle(0x7ec8f2, 0x7ec8f2, 0xcdeefc, 0xcdeefc, 1).fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-    this.add.graphics().fillStyle(0x5fae4e, 1).fillRect(0, WORLD_HEIGHT - 70, WORLD_WIDTH, 70);
+    this.add.graphics().fillStyle(0x5fae4e, 1).fillRect(0, WORLD_HEIGHT - 40, WORLD_WIDTH, 40);
 
     const title = 'Pick a level!';
     this.add.text(WORLD_WIDTH / 2, 66, title, textStyle(64, '#ffe27a')).setOrigin(0.5);
     speakerButton(this, WORLD_WIDTH / 2 + 280, 66, () => `${title} Tap a number to play. Win to get a new creature.`);
 
-    for (const level of LEVELS) this.addTile(level);
+    // The bonus levels stay out of sight until the boss is beaten: that win is what opens them.
+    let bonusIndex = 0;
+    for (const level of LEVELS) {
+      if (level.kind !== 'bonus') this.addTile(level, 0);
+      else if (isLevelOpen(session.save, level.number)) this.addTile(level, bonusIndex++);
+    }
   }
 
-  private addTile(level: LevelDef): void {
-    const { x, y, width: TILE_W, height: TILE_H } = tilePlace(level);
+  private addTile(level: LevelDef, bonusIndex: number): void {
+    const { x, y, width: TILE_W, height: TILE_H } = tilePlace(level, bonusIndex);
     const roster = rosterOf(this);
     const won = session.save.levels_won.includes(level.number);
     const open = isLevelOpen(session.save, level.number);
