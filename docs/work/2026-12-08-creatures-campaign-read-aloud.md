@@ -204,10 +204,11 @@ Slice #4: read-aloud
       and `toggle(text)`, so a second tap stops. Tested with a fake engine, including no engine.
       files: src/ui/speech.ts, src/ui/speech.test.ts
       commits: [8680168]
-- [ ] 8. 🔊 buttons: a `speakerButton(scene, x, y, getText)` helper that draws nothing when speech
+- [~] 8. 🔊 buttons: a `speakerButton(scene, x, y, getText)` helper that draws nothing when speech
       is unsupported, placed on the battle message, win screen and Try again screen. Speech stops
       when a scene shuts down; iOS speech is unlocked on first touch.
       files: src/ui.ts, src/scenes/BattleScene.ts, src/scenes/EndScenes.ts, src/main.ts
+      commits: [40f17c5]
 
 Slice #6: campaign
 - [ ] 9. Save file: `loadSave(store)` and `writeSave(store, save)` on the contract's keys, an
@@ -271,3 +272,4 @@ Wrap-up
 - task 5: implemented, 8 new tests (21 in file)
 - task 6: implemented, 5 layout tests; checked in the browser pane (11 buttons, creature sprites, Rock Man miners, no console errors). Also added .claude/launch.json for the dev preview, which is outside the task's file list.
 - task 7: implemented, 15 tests. The file is src/speech.ts, not the planned src/ui/speech.ts: src/ui.ts already exists and a src/ui/ folder beside it would be confusing.
+- task 8: implemented; checked in the browser pane: first tap calls speak, second tap calls cancel, and with a no-speech speaker the helper returns null
