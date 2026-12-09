@@ -106,7 +106,7 @@ The save looks like this:
 ```
 
 - If the save cannot be read, the game starts a new one. It keeps a copy of the unreadable text under `vanstick.save.backup`.
-- If the browser will not store anything (private browsing, for example), the game still plays. Progress is then lost when the page closes.
+- If the browser will not store anything (private browsing, for example), the game still plays. Progress is then lost when the page closes, and the browser console says so.
 - There is no reset button in the game. To start over, clear the site's data in the browser's settings and reload the page. Or run `localStorage.removeItem('vanstick.save')` in the browser console and reload the page.
 
 ## Develop
@@ -170,7 +170,7 @@ This copies from a VanMon checkout you already have:
 npm run sync-creatures -- ../vanmon
 ```
 
-The script is `scripts/sync-creatures.mjs`. It checks everything first, so a problem stops it before any file is written. It records the VanMon commit it copied in `public/data/creatures.source.json`. It never touches `public/data/units.json`.
+The script is `scripts/sync-creatures.mjs`. It reads and checks everything first, so a problem with VanMon's files stops it before any file is written. The folder you give it must be the top of a VanMon checkout with its creature changes committed. It records the VanMon commit it copied in `public/data/creatures.source.json`. It never touches `public/data/units.json`.
 
 ### Add a unit
 
@@ -183,7 +183,7 @@ What VanStick Pro adds to a creature lives in `public/data/units.json`. Add one 
 - `species` must be an id in `creatures.json`. Its name, colour, art and base stats come from there.
 - `role` is one of `tank`, `attacker`, `shooter` or `hero`.
 - `cost` is the gold price, a number above 0.
-- `unlock_level` is a whole number from 1 to 17. It is the level whose win unlocks the unit. A level unlocks only one creature, so give each unit its own level. A `hero` joins only after the quiz is passed.
+- `unlock_level` is a whole number from 1 to 17. It is the level whose win unlocks the unit. A level unlocks only one creature, so give each unit its own level. A second unit for a level that is already taken is left out. A `hero` joins only after the quiz is passed.
 - A bad entry is skipped with a warning in the browser console, and the rest of the game still loads (`src/logic/roster.ts`).
 - A unit's health is its VanMon hp plus defense, times the role's `hpFactor`. Its hit is its VanMon attack times the role's `attackFactor`. Range, speed and time between hits come from the role (`ROLES` in `src/logic/rules.ts`).
 - A creature gets shiny spawns automatically when `creatures.json` has a `shiny-<id>` species for it.
