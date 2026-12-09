@@ -6,6 +6,7 @@ import { createFighter } from './combat';
 import { LEVELS, buyableUnits, levelByNumber, winLevel } from './levels';
 import { newSave } from './save';
 import { buildRoster } from './roster';
+import { shinyArt } from './shiny';
 import {
   BASE_HALF_WIDTH,
   BASE_MAX_HP,
@@ -328,4 +329,91 @@ describe('every campaign level', () => {
       for (const seed of [1, 2, 3]) expect(simplePlayer(level.number, seed).outcome).toBe('won');
     });
   }
+});
+
+describe('shiny creatures', () => {
+  const shinies = [...shinyArt(creatures).keys()];
+
+  /** Buy the same unit many times with endless gold; give back what was spawned. */
+  function buyMany(unit: string, times: number, seed: number, withShinies: readonly string[] | 'not told' = shinies) {
+    const setup = withShinies === 'not told' ? { roster, seed } : { roster, seed, shinies: withShinies };
+    let s: BattleState = { ...createBattle(setup), gold: 1e9 };
+    for (let i = 0; i < times; i++) s = buyUnit(s, unit);
+    return s;
+  }
+
+  it('about 1 in 20 of a creature with shiny art spawns shiny, with a fixed seed', () => {
+    const fighters = buyMany('torch-guy', 2000, 77).fighters;
+    const shiny = fighters.filter((f) => f.shiny).length;
+    expect(fighters).toHaveLength(2000);
+    expect(shiny).toBeGreaterThan(60); // 100 expected
+    expect(shiny).toBeLessThan(140);
+  });
+
+  it('a shiny has exactly the stats of the normal creature', () => {
+    const fighters = buyMany('torch-guy', 400, 77).fighters;
+    const strip = (f: (typeof fighters)[number]) => ({ ...f, id: 0, shiny: false });
+    const normal = strip(fighters.find((f) => !f.shiny)!);
+    const shiny = fighters.filter((f) => f.shiny);
+    expect(shiny.length).toBeGreaterThan(0);
+    for (const f of shiny) expect(strip(f)).toEqual(normal);
+  });
+
+  it('a creature with no shiny art always spawns in its normal form', () => {
+    for (const unit of ['puddlefin', 'bubbloo', 'super-shadehog', 'stick-fighter']) {
+      const fighters = buyMany(unit, 600, 5).fighters;
+      expect(fighters).toHaveLength(600);
+      expect(fighters.some((f) => f.shiny)).toBe(false);
+    }
+  });
+
+  it('a miner can be a Shiny Rock Man, and digs the same', () => {
+    const miners = buyMany('miner', 2000, 9).miners;
+    const shiny = miners.filter((m) => m.shiny).length;
+    expect(shiny).toBeGreaterThan(60);
+    expect(shiny).toBeLessThan(140);
+    expect(buyMany('miner', 600, 9, ['torch-guy']).miners.some((m) => m.shiny)).toBe(false);
+  });
+
+  it('nothing is shiny when the battle is not told which creatures have shiny art', () => {
+    expect(buyMany('torch-guy', 600, 77, 'not told').fighters.some((f) => f.shiny)).toBe(false);
+    expect(buyMany('miner', 600, 77, 'not told').miners.some((m) => m.shiny)).toBe(false);
+  });
+
+  it("Red's creatures can be shiny too, but only the ones with shiny art", () => {
+    let s = createBattle({ roster, level: levelByNumber(10), seed: 4, shinies });
+    const seen = new Map<number, { unit: string; shiny: boolean }>();
+    for (let t = 0; t < 40 * 60_000; t += 200) {
+      s = stepBattle({ ...s, bases: { ...s.baseMax }, fighters: s.fighters.filter((f) => f.x > 700) }, 200);
+      for (const f of s.fighters) seen.set(f.id, { unit: f.unit, shiny: f.shiny });
+    }
+    const red = [...seen.values()];
+    const withArt = red.filter((f) => shinies.includes(f.unit));
+    expect(withArt.length).toBeGreaterThan(100);
+    const share = withArt.filter((f) => f.shiny).length / withArt.length;
+    expect(share).toBeGreaterThan(0.01);
+    expect(share).toBeLessThan(0.12);
+    expect(red.filter((f) => !shinies.includes(f.unit)).some((f) => f.shiny)).toBe(false);
+  });
+
+  it('the same seed gives the same shinies, and shinies do not change which units Red sends', () => {
+    const which = (s: BattleState) => s.fighters.map((f, i) => (f.shiny ? i : -1)).filter((i) => i >= 0);
+    expect(which(buyMany('torch-guy', 300, 21))).toEqual(which(buyMany('torch-guy', 300, 21)));
+    expect(which(buyMany('torch-guy', 300, 21))).not.toEqual(which(buyMany('torch-guy', 300, 22)));
+
+    const redUnits = (withShinies: readonly string[] | undefined) => {
+      let s = createBattle({ roster, level: levelByNumber(10), seed: 4, shinies: withShinies });
+      const units: string[] = [];
+      const ids = new Set<number>();
+      for (let t = 0; t < 120_000; t += 100) {
+        s = stepBattle({ ...s, bases: { ...s.baseMax } }, 100);
+        for (const f of s.fighters) {
+          if (!ids.has(f.id)) units.push(f.unit);
+          ids.add(f.id);
+        }
+      }
+      return units;
+    };
+    expect(redUnits(shinies)).toEqual(redUnits(undefined));
+  });
 });

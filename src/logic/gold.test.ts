@@ -42,7 +42,8 @@ describe('spending gold', () => {
 
 describe('miners', () => {
   it('start at the base walking to the mine, carrying nothing', () => {
-    expect(createMiner(1, 100)).toEqual({ id: 1, x: 100, state: 'to-mine', mineLeftMs: 0, carrying: 0 });
+    expect(createMiner(1, 100)).toEqual({ id: 1, x: 100, state: 'to-mine', mineLeftMs: 0, carrying: 0, shiny: false });
+    expect(createMiner(2, 100, true).shiny).toBe(true);
   });
 
   it('walk toward the mine', () => {

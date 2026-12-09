@@ -1,5 +1,8 @@
 import { MINER } from './rules';
 
+/** The VanMon creature that digs the gold: miners are drawn as Rock Man. */
+export const MINER_SPECIES = 'rock-man';
+
 export function canAfford(gold: number, cost: number): boolean {
   return gold >= cost;
 }
@@ -30,6 +33,8 @@ export interface Miner {
   /** Time left mining, in ms (only used while state is 'mining'). */
   mineLeftMs: number;
   carrying: number;
+  /** A Shiny Rock Man: it looks different and sparkles, and digs exactly the same. */
+  shiny: boolean;
 }
 
 export interface MinerPath {
@@ -43,8 +48,8 @@ export interface MinerSettings {
   load: number;
 }
 
-export function createMiner(id: number, baseX: number): Miner {
-  return { id, x: baseX, state: 'to-mine', mineLeftMs: 0, carrying: 0 };
+export function createMiner(id: number, baseX: number, shiny = false): Miner {
+  return { id, x: baseX, state: 'to-mine', mineLeftMs: 0, carrying: 0, shiny };
 }
 
 function moveToward(x: number, target: number, step: number): number {

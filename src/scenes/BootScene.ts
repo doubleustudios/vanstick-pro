@@ -1,16 +1,27 @@
 import Phaser from 'phaser';
+import { MINER_SPECIES } from '../logic/gold';
 import { buildRoster, type UnitDef } from '../logic/roster';
+import { shinyArt } from '../logic/shiny';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/rules';
 import { textStyle } from '../ui';
 
-/** The VanMon creature that digs the gold. */
-export const MINER_SPECIES = 'rock-man';
+export { MINER_SPECIES };
 
 /** Creature art is drawn at this size once and scaled down on screen. */
 const ART_SIZE = 160;
 
 export function creatureTexture(speciesId: string): string {
   return `creature:${speciesId}`;
+}
+
+/** The texture of a creature's shiny version (only loaded for creatures that have shiny art). */
+export function shinyTexture(speciesId: string): string {
+  return creatureTexture(`shiny-${speciesId}`);
+}
+
+/** The species ids that have shiny art, as loaded when the game started. */
+export function shiniesOf(scene: Phaser.Scene): readonly string[] {
+  return (scene.registry.get('shinies') as string[] | undefined) ?? [];
 }
 
 /** The creature units, as loaded when the game started. */
@@ -55,8 +66,11 @@ export class BootScene extends Phaser.Scene {
     const roster = buildRoster(creatures, this.cache.json.get('units'));
     this.registry.set('roster', roster);
 
-    // Only the art the game can show: the units, and the miner.
+    // Only the art the game can show: the units and the miner, and their shiny versions.
     const wanted = new Set([MINER_SPECIES, ...roster.map((u) => u.id)]);
+    const shinies = [...shinyArt(creatures)].filter(([base]) => wanted.has(base));
+    this.registry.set('shinies', shinies.map(([base]) => base));
+    for (const [, shiny] of shinies) wanted.add(shiny.id);
     for (const s of speciesArt(creatures)) {
       if (!wanted.has(s.id)) continue;
       this.load.svg(creatureTexture(s.id), `creatures/${s.image}`, { width: ART_SIZE, height: ART_SIZE });

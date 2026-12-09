@@ -247,9 +247,10 @@ Slice #7: boss
       commits: [d28ec89]
 
 Slice #8: bonus levels and shinies
-- [ ] 14. Bonus levels 12 to 17 with their six units, opened by winning level 11, shown on the map.
+- [~] 14. Bonus levels 12 to 17 with their six units, opened by winning level 11, shown on the map.
       files: src/logic/levels.ts, src/logic/levels.test.ts, public/data/units.json,
       src/scenes/MapScene.ts
+      commits: [04a9e9b]
 - [ ] 15. Shiny spawns: a pure `rollShiny(rng, hasShinyArt)` at 1 in 20, used for every creature
       spawn on both sides and for miners (Shiny Rock Man); shiny units keep their stats, draw the
       `shiny-<id>` art and a sparkle.
@@ -283,3 +284,4 @@ Wrap-up
 - task 11: implemented; checked in the browser pane: new game shows only level 1 open, winning it unlocks Torch Guy and writes vanstick.save, a reload keeps it, level 2 shows the Torch Guy button and 'Fire beats leaf!', and a broken save starts a new game with the raw text under vanstick.save.backup
 - task 12: implemented; 13 quiz tests, 5 boss-level tests, 1 hero test, 4 boss battle tests. Also touched src/logic/battle.ts and battle.test.ts (not in the task's file list): the boss has to be spawned by the battle step.
 - task 13: implemented; checked in the browser pane: boss tile appears after level 10, a boss win saves level 11 without the hero, the win screen leads to the quiz, a wrong answer shows '1 + 6 = 7' and reads it then asks a new sum, three right answers save super-shadehog, and the boss tile reopens the quiz while it is pending. Also touched src/session.ts (not in the task's file list) for quizPending and passQuiz.
+- task 14: implemented; 7 bonus tests plus the per-level won/lost tests now covering all 17 levels. Level 17 was lost by the simple player on one seed, so its wave interval went from 7000 to 7500 ms and one Accelerator weight became a stick fighter. Checked in the browser pane: the bonus row appears once level 11 is won.

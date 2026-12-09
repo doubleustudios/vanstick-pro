@@ -8,6 +8,8 @@ export interface Fighter {
   unit: string;
   /** Its colour for the colour rule; stick fighters are neutral. */
   colour: UnitColour;
+  /** A shiny creature looks different and sparkles; it fights exactly the same. */
+  shiny: boolean;
   x: number;
   hp: number;
   maxHp: number;
@@ -24,13 +26,14 @@ export function createFighter(
   side: Side,
   x: number,
   stats: FighterStats,
-  kind: { unit?: string; colour?: UnitColour } = {},
+  kind: { unit?: string; colour?: UnitColour; shiny?: boolean } = {},
 ): Fighter {
   return {
     id,
     side,
     unit: kind.unit ?? 'stick-fighter',
     colour: kind.colour ?? 'neutral',
+    shiny: kind.shiny ?? false,
     x,
     hp: stats.maxHp,
     maxHp: stats.maxHp,

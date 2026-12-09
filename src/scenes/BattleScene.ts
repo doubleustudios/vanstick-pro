@@ -10,7 +10,7 @@ import { BASE_HALF_WIDTH, BLUE_BASE_X, MINE_X, RED_BASE_X, WORLD_HEIGHT, WORLD_W
 import { BLUE, GOLD, INK, RED, drawBase, drawCoin, drawHealthBar, drawMine, drawStick } from '../draw';
 import { session } from '../session';
 import { COLOUR_PAINT, bigButton, speakerButton, textStyle, unitButton, type BigButton } from '../ui';
-import { MINER_SPECIES, creatureTexture, rosterOf } from './BootScene';
+import { MINER_SPECIES, creatureTexture, rosterOf, shiniesOf, shinyTexture } from './BootScene';
 
 const GROUND_Y = 540;
 /** The longest step the rules are advanced by, so a paused tab does not jump the battle. */
@@ -63,6 +63,8 @@ export class BattleScene extends Phaser.Scene {
       level: this.level,
       buyable: buyableUnits(session.save, roster),
       seed: Date.now(),
+      // Only creatures whose shiny art really loaded can come out shiny.
+      shinies: shiniesOf(this).filter((id) => this.textures.exists(shinyTexture(id))),
     });
     this.sprites.clear();
     this.buttons.clear();
@@ -234,8 +236,10 @@ export class BattleScene extends Phaser.Scene {
       const hop = moving ? Math.abs(Math.sin(now / 110 + m.id)) * 5 : 0;
       const wobble = digging ? Math.sin(now / 70 + m.id) * 12 : 0;
 
-      if (this.placeSprite(m.id, creatureTexture(MINER_SPECIES), m.x, y - hop, MINER_SIZE, facing === -1, wobble)) {
+      const minerArt = m.shiny ? shinyTexture(MINER_SPECIES) : creatureTexture(MINER_SPECIES);
+      if (this.placeSprite(m.id, minerArt, m.x, y - hop, MINER_SIZE, facing === -1, wobble)) {
         g.fillStyle(BLUE, 0.85).fillEllipse(m.x, y - 2, MINER_SIZE * 0.8, 14);
+        if (m.shiny) this.sparkle(bars, m.x, y - hop - MINER_SIZE / 2, MINER_SIZE, now + m.id * 300);
         if (digging) this.drawPick(bars, m.x + 24, y - 30 + Math.sin(now / 70 + m.id) * 8, 1);
         if (m.carrying > 0) {
           bars.fillStyle(0xa8743f, 1).fillCircle(m.x, y - hop - MINER_SIZE - 2, 12);
@@ -273,8 +277,10 @@ export class BattleScene extends Phaser.Scene {
         const lunge = !moving && !shooter ? Math.sin(Math.PI * Math.min(1, swing * 3)) * 10 * facing : 0;
         // Units that stop at the same spot are drawn a little apart, so each one can be seen.
         const x = f.x + ((f.id * 37) % 25) - 12;
-        if (this.placeSprite(f.id, creatureTexture(def.id), x + lunge, y - hop, size, facing === -1)) {
+        const art = f.shiny ? shinyTexture(def.id) : creatureTexture(def.id);
+        if (this.placeSprite(f.id, art, x + lunge, y - hop, size, facing === -1)) {
           g.fillStyle(color, 0.85).fillEllipse(x, y - 2, size * 0.8, 16);
+          if (f.shiny) this.sparkle(bars, x + lunge, y - hop - size / 2, size, now + f.id * 300);
         } else {
           // No art for this creature: a ball in its colour, with a team ring.
           g.fillStyle(color, 1).fillCircle(x, y - size / 2, size / 2);
@@ -301,6 +307,23 @@ export class BattleScene extends Phaser.Scene {
     }
     this.lastX = seen;
     this.lastCooldown = cooldowns;
+  }
+
+  /** Twinkling stars around a shiny creature. */
+  private sparkle(g: Phaser.GameObjects.Graphics, x: number, y: number, size: number, time: number): void {
+    for (let i = 0; i < 4; i++) {
+      const phase = time / 260 + i * 1.7;
+      const twinkle = (Math.sin(phase) + 1) / 2; // 0..1
+      if (twinkle < 0.15) continue;
+      const angle = time / 1400 + (i * Math.PI) / 2;
+      const sx = x + Math.cos(angle) * size * 0.55;
+      const sy = y + Math.sin(angle) * size * 0.5;
+      const r = 3 + twinkle * 7;
+      g.fillStyle(0xffffff, 0.95);
+      g.fillTriangle(sx - r, sy, sx + r, sy, sx, sy - r * 1.6);
+      g.fillTriangle(sx - r, sy, sx + r, sy, sx, sy + r * 1.6);
+      g.fillStyle(0xffe27a, 1).fillCircle(sx, sy, r * 0.45);
+    }
   }
 
   /** A little ball flying from a shooter to what it hit. */

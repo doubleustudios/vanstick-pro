@@ -1,9 +1,10 @@
 import { stepCombat, createFighter, isDefeated, type Fighter, type BaseHealth } from './combat';
 import { pickUnit, stepComputer } from './computer';
-import { addGold, createMiner, spendGold, stepMiner, type Miner } from './gold';
+import { MINER_SPECIES, addGold, createMiner, spendGold, stepMiner, type Miner } from './gold';
 import { LEVELS, type LevelDef } from './levels';
 import { nextRandom } from './rng';
 import type { UnitDef } from './roster';
+import { rollShiny } from './shiny';
 import {
   BASE_HALF_WIDTH,
   BASE_MAX_HP,
@@ -38,6 +39,10 @@ export interface BattleState {
   rngSeed: number;
   /** Time until Red's boss comes out, or null when the level has no boss or it has already come. */
   bossLeftMs: number | null;
+  /** The species ids that have shiny art: only these can spawn shiny. */
+  shinies: readonly string[];
+  /** Seed for the next shiny roll. Its own seed, so shinies never change which units Red sends. */
+  shinySeed: number;
 }
 
 export interface BattleSetup {
@@ -48,6 +53,8 @@ export interface BattleSetup {
   level?: LevelDef;
   /** Seed for the battle's random numbers. The same seed gives the same battle. */
   seed?: number;
+  /** The species ids that have shiny art. Defaults to none, so nothing is shiny. */
+  shinies?: readonly string[];
 }
 
 export function createBattle(setup: BattleSetup = {}): BattleState {
@@ -59,6 +66,8 @@ export function createBattle(setup: BattleSetup = {}): BattleState {
     baseMax,
     rngSeed: (setup.seed ?? 1) | 0,
     bossLeftMs: level.boss ? level.boss.atMs : null,
+    shinies: setup.shinies ?? [],
+    shinySeed: ((setup.seed ?? 1) ^ 0x5bd1e995) | 0,
     roster,
     buyable: setup.buyable ?? ['miner', 'stick-fighter', ...roster.map((u) => u.id)],
     gold: STARTING_GOLD,
@@ -76,11 +85,17 @@ const BLUE_SPAWN_X = BLUE_BASE_X + BASE_HALF_WIDTH;
 const RED_SPAWN_X = RED_BASE_X - BASE_HALF_WIDTH;
 
 /** A new fighter of this kind: a creature unit when the roster has it, otherwise a stick fighter. */
-function spawnFighter(roster: readonly UnitDef[], kind: string, id: number, side: Side, x: number): Fighter {
+function spawnFighter(roster: readonly UnitDef[], kind: string, id: number, side: Side, x: number, shiny: boolean): Fighter {
   const creature = roster.find((u) => u.id === kind);
   return creature
-    ? createFighter(id, side, x, creature.stats, { unit: creature.id, colour: creature.colour })
+    ? createFighter(id, side, x, creature.stats, { unit: creature.id, colour: creature.colour, shiny })
     : createFighter(id, side, x, STICK_FIGHTER);
+}
+
+/** Roll for a shiny spawn of this species. Stick fighters and creatures with no shiny art never are. */
+function shinyRoll(state: Pick<BattleState, 'shinies'>, seed: number, species: string): { shiny: boolean; seed: number } {
+  const roll = nextRandom(seed);
+  return { shiny: rollShiny(roll.value, state.shinies.includes(species)), seed: roll.seed };
 }
 
 /** The gold a unit costs, or undefined when there is no such unit. */
@@ -102,20 +117,12 @@ export function buyUnit(state: BattleState, kind: string): BattleState {
   if (!purchase.ok) return state;
 
   const id = state.nextId;
+  const roll = shinyRoll(state, state.shinySeed, kind === 'miner' ? MINER_SPECIES : kind);
+  const next = { ...state, gold: purchase.gold, nextId: id + 1, shinySeed: roll.seed };
   if (kind === 'miner') {
-    return {
-      ...state,
-      gold: purchase.gold,
-      nextId: id + 1,
-      miners: [...state.miners, createMiner(id, BLUE_SPAWN_X)],
-    };
+    return { ...next, miners: [...state.miners, createMiner(id, BLUE_SPAWN_X, roll.shiny)] };
   }
-  return {
-    ...state,
-    gold: purchase.gold,
-    nextId: id + 1,
-    fighters: [...state.fighters, spawnFighter(state.roster, kind, id, 'blue', BLUE_SPAWN_X)],
-  };
+  return { ...next, fighters: [...state.fighters, spawnFighter(state.roster, kind, id, 'blue', BLUE_SPAWN_X, roll.shiny)] };
 }
 
 export function outcomeFor(bases: BaseHealth): Outcome {
@@ -137,19 +144,25 @@ export function stepBattle(state: BattleState, dtMs: number): BattleState {
 
   let nextId = state.nextId;
   let rngSeed = state.rngSeed;
-  const computer = stepComputer(state.computerMsUntilNext, dtMs, state.level.intervalMs);
+  let shinySeed = state.shinySeed;
   const fighters = [...state.fighters];
+  const sendRed = (unit: string) => {
+    const roll = shinyRoll(state, shinySeed, unit);
+    shinySeed = roll.seed;
+    fighters.push(spawnFighter(state.roster, unit, nextId++, 'red', RED_SPAWN_X, roll.shiny));
+  };
+  const computer = stepComputer(state.computerMsUntilNext, dtMs, state.level.intervalMs);
   for (let i = 0; i < computer.spawn; i++) {
     const roll = nextRandom(rngSeed);
     rngSeed = roll.seed;
-    fighters.push(spawnFighter(state.roster, pickUnit(state.level.red, roll.value), nextId++, 'red', RED_SPAWN_X));
+    sendRed(pickUnit(state.level.red, roll.value));
   }
 
   let bossLeftMs = state.bossLeftMs;
   if (bossLeftMs !== null && state.level.boss) {
     bossLeftMs -= dtMs;
     if (bossLeftMs <= 0) {
-      fighters.push(spawnFighter(state.roster, state.level.boss.unit, nextId++, 'red', RED_SPAWN_X));
+      sendRed(state.level.boss.unit);
       bossLeftMs = null;
     }
   }
@@ -169,6 +182,7 @@ export function stepBattle(state: BattleState, dtMs: number): BattleState {
     computerMsUntilNext: computer.msUntilNext,
     nextId,
     rngSeed,
+    shinySeed,
     bossLeftMs,
     outcome: outcomeFor(combat.bases),
   };
