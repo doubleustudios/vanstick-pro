@@ -191,12 +191,13 @@ Slice #3: creature units
       Blue base. Existing miner and fighter behaviour unchanged.
       files: src/logic/battle.ts, src/logic/battle.test.ts
       commits: [4633080]
-- [ ] 6. Battle screen shows creatures: a Boot scene loads creatures.json, units.json and the SVG
+- [~] 6. Battle screen shows creatures: a Boot scene loads creatures.json, units.json and the SVG
       art; unit buttons are laid out by a tested pure function and show art and cost; creature units
       are drawn with their art, a team-colour ring and a health bar; shooters show a small shot.
       Miners and the Miner button are drawn with Rock Man's art (it carries a gold sack on the way back).
       files: src/scenes/BootScene.ts, src/scenes/BattleScene.ts, src/ui.ts, src/logic/layout.ts,
       src/logic/layout.test.ts, src/main.ts
+      commits: [5adccf5]
 
 Slice #4: read-aloud
 - [ ] 7. Speech logic: port VanMon's speaker and add `speaking` state (cleared on end, error, stop)
@@ -267,3 +268,4 @@ Wrap-up
 - task 3: implemented, 14 tests
 - task 4: implemented, 8 new tests (23 in file)
 - task 5: implemented, 8 new tests (21 in file)
+- task 6: implemented, 5 layout tests; checked in the browser pane (11 buttons, creature sprites, Rock Man miners, no console errors). Also added .claude/launch.json for the dev preview, which is outside the task's file list.
