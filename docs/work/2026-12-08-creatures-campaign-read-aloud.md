@@ -260,10 +260,11 @@ Slice #8: bonus levels and shinies
       commits: [97fdea9]
 
 Wrap-up
-- [ ] 16. README: how to play (creatures, colour rule, levels, read-aloud), how to sync creatures
+- [~] 16. README: how to play (creatures, colour rule, levels, read-aloud), how to sync creatures
       and add a unit, and the save keys.
       files: README.md
       rigor: execution=subagent
+      commits: [38a5743]
 
 ## Log
 - 2026-12-08: approved by the user ("Approve as recommended"), base e10fbf7, with `review_at: end`.
@@ -288,3 +289,6 @@ Wrap-up
 - task 14: implemented; 7 bonus tests plus the per-level won/lost tests now covering all 17 levels. Level 17 was lost by the simple player on one seed, so its wave interval went from 7000 to 7500 ms and one Accelerator weight became a stick fighter. Checked in the browser pane: the bonus row appears once level 11 is won.
 - task 15: implemented; 7 shiny-art and roll tests, 7 battle shiny tests, miner shape test updated. Also touched src/logic/combat.ts (Fighter.shiny) and src/logic/battle.test.ts. Checked in the browser pane: of 40 Torch Guys 3 were shiny and of 30 miners 1 was; shiny ones draw the shiny art with twinkling stars; no console errors.
 - play-through: with all 16 creatures unlocked the 18 unit buttons are narrow and a three-digit cost touched the button edge; the cost now shrinks to fit (src/ui.ts). Played in the browser pane from a cleared save: level 1 won by buying for real, Torch Guy unlocked and kept after a reload; the boss level won for real with Super Shadehog on the field; quiz passed; bonus level 12 won and Emberpup unlocked; no console errors.
+- task 16: implemented by a subagent (README only); I checked the creature table, the colour chart and the script usage against the data and code, and changed two lines (the intro now mentions creatures, the hero row says most health and hardest hit).
+- end review, spec reviewer: verdict findings. Fixed: (1) the win screen offered the quiz after any win while the quiz was pending; it now does so only right after the boss (`quizAfterWin`, 4 tests), checked in the browser pane for levels 3, 11 and 12. (2) the map drew no bonus tiles before the boss was beaten; it now draws all 17, the bonus row locked. (3) the map's 🔊 read a hint that was not on screen; the hint is now on screen and the button reads exactly the two lines. (24) README: the "sends units faster" line and "one tile for each level" now match the code.
+- end review, spec reviewer, not changed, with reasons: (4) `.claude/launch.json` is the dev-server entry the browser checks ran against; kept so the next session can preview the game the same way. (5) `src/speech.ts` instead of `src/ui/speech.ts`: `src/ui.ts` already exists, logged at task 7. (6) `gold.test.ts` changed with `gold.ts`: the test of the miner's shape had to follow the new field. (7) Map buttons, the "Level N" label and "Next": a game with a map needs a way back to it and a way to tell which level is on; the colour hint on levels 2 to 4 is how those levels teach the colour they are built around (issue #6); the quiz speaking each question by itself follows VanMon's quiz and helps a child who cannot read yet. (8) "hero: most of everything" was loose wording in the decision; the criterion is most health, which is tested, and the README now says "the most health and the hardest hit".

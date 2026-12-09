@@ -18,6 +18,7 @@ export interface EndData {
 
 export class WinScene extends Phaser.Scene {
   private unlocked?: string;
+  private level = 0;
 
   constructor() {
     super('Win');
@@ -25,6 +26,7 @@ export class WinScene extends Phaser.Scene {
 
   init(data: EndData): void {
     this.unlocked = data.unlocked;
+    this.level = data.level ?? 0;
   }
 
   create(): void {
@@ -33,8 +35,8 @@ export class WinScene extends Phaser.Scene {
 
     const roster = rosterOf(this);
     const prize = roster.find((u) => u.id === this.unlocked);
-    // After the boss, the quiz is next: three right answers win the hero.
-    const quizNext = session.quizPending(roster);
+    // Right after the boss, the quiz is next: three right answers win the hero.
+    const quizNext = session.quizAfterWin(this.level, roster);
     const hero = roster.find((u) => u.role === 'hero');
     let message = 'You knocked down the Red base!';
     if (prize) {

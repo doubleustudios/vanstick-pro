@@ -34,15 +34,14 @@ export class MapScene extends Phaser.Scene {
     this.add.graphics().fillStyle(0x5fae4e, 1).fillRect(0, WORLD_HEIGHT - 40, WORLD_WIDTH, 40);
 
     const title = 'Pick a level!';
-    this.add.text(WORLD_WIDTH / 2, 66, title, textStyle(64, '#ffe27a')).setOrigin(0.5);
-    speakerButton(this, WORLD_WIDTH / 2 + 280, 66, () => `${title} Tap a number to play. Win to get a new creature.`);
+    const hint = 'Win to get a new creature.';
+    this.add.text(WORLD_WIDTH / 2, 50, title, textStyle(60, '#ffe27a')).setOrigin(0.5);
+    this.add.text(WORLD_WIDTH / 2, 108, hint, textStyle(28)).setOrigin(0.5);
+    speakerButton(this, WORLD_WIDTH / 2 + 270, 56, () => `${title} ${hint}`);
 
-    // The bonus levels stay out of sight until the boss is beaten: that win is what opens them.
+    // A tile for every level. The bonus levels stay locked until the boss is beaten.
     let bonusIndex = 0;
-    for (const level of LEVELS) {
-      if (level.kind !== 'bonus') this.addTile(level, 0);
-      else if (isLevelOpen(session.save, level.number)) this.addTile(level, bonusIndex++);
-    }
+    for (const level of LEVELS) this.addTile(level, level.kind === 'bonus' ? bonusIndex++ : 0);
   }
 
   private addTile(level: LevelDef, bonusIndex: number): void {

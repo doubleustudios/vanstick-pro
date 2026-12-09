@@ -56,7 +56,7 @@ The creatures you can win today are all fire, water or leaf. In levels 2, 3 and 
 
 The game opens on a map with one tile for each level. A locked level shows a lock. A won level shows a star.
 
-- **Levels 1 to 10.** Level 1 is open from the start. Each next level opens when the one before is won. Red sends units faster and its base gets tougher as the levels go up.
+- **Levels 1 to 10.** Level 1 is open from the start. Each next level opens when the one before is won. Red's base gets tougher with each level, and in the later levels Red sends units faster.
 - Winning each of levels 1 to 9 unlocks one creature. Level 10 unlocks no creature. Winning it opens the boss.
 - **Level 11 is the boss.** Red sends Super Shadehog 40 seconds into the battle. Knock the Red base down to beat the level. That win is saved right away.
 - **The quiz.** After the boss come addition questions with sums up to 10. Tap one of three numbers. Three right answers win Super Shadehog as a hero unit. A wrong answer shows and reads the right answer, and then a new question comes. Right answers already given still count.

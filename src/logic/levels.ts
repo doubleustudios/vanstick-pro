@@ -228,6 +228,15 @@ export function quizPending(save: SaveFile, roster: readonly UnitDef[]): boolean
   return heroesToWin(save, roster).length > 0;
 }
 
+/**
+ * True when the quiz is the next screen after winning this level: only right after the boss, and
+ * only while the hero is still to be won. Any other win goes back to the map, even with the quiz
+ * still open (the map's boss tile leads to it).
+ */
+export function quizAfterWin(save: SaveFile, level: number, roster: readonly UnitDef[]): boolean {
+  return levelByNumber(level)?.kind === 'boss' && quizPending(save, roster);
+}
+
 /** The progress after passing the quiz: the hero joins the unlocked list. Before the boss is beaten it changes nothing. */
 export function winQuiz(save: SaveFile, roster: readonly UnitDef[]): SaveFile {
   const heroes = heroesToWin(save, roster);

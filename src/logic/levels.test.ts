@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import creatures from '../../public/data/creatures.json';
 import units from '../../public/data/units.json';
 import { pickUnit } from './computer';
-import { LEVELS, buyableUnits, isLevelOpen, levelByNumber, quizPending, unlockFor, winLevel, winQuiz } from './levels';
+import { LEVELS, buyableUnits, isLevelOpen, levelByNumber, quizAfterWin, quizPending, unlockFor, winLevel, winQuiz } from './levels';
 import { nextRandom } from './rng';
 import { buildRoster } from './roster';
 import { newSave, type SaveFile } from './save';
@@ -255,5 +255,29 @@ describe('the bonus levels', () => {
       const prize = unlockFor(n, roster)!;
       expect(levelByNumber(n)!.red.map((e) => e.unit)).toContain(prize.id);
     }
+  });
+});
+
+describe('what comes after a win', () => {
+  const bossBeaten = () => winLevel(winAll(10), 11, roster);
+
+  it('the quiz comes after a boss win while Super Shadehog is not yet won', () => {
+    expect(quizAfterWin(bossBeaten(), 11, roster)).toBe(true);
+  });
+
+  it('the map comes after any other win, even while the quiz is still to be passed', () => {
+    const save = bossBeaten();
+    expect(quizPending(save, roster)).toBe(true);
+    expect(quizAfterWin(save, 3, roster)).toBe(false); // replaying an old level
+    expect(quizAfterWin(winLevel(save, 12, roster), 12, roster)).toBe(false); // a bonus level
+    expect(quizAfterWin(save, 99, roster)).toBe(false);
+  });
+
+  it('the map comes after a boss win once the quiz is passed', () => {
+    expect(quizAfterWin(winQuiz(bossBeaten(), roster), 11, roster)).toBe(false);
+  });
+
+  it('the map comes after a campaign win before the boss is beaten', () => {
+    expect(quizAfterWin(winAll(10), 10, roster)).toBe(false);
   });
 });
