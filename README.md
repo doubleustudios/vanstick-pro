@@ -134,7 +134,7 @@ Built with Phaser 3, TypeScript and Vite. Tests run with Vitest.
   - `gold.ts`: gold and miners
   - `combat.ts`: marching, hitting and damage
   - `colour.ts`: the colour rule
-  - `roster.ts`: turns `creatures.json` and `units.json` into the creature units
+  - `roster.ts`: turns `creatures.json` and `units.json` into the creature units, and lists the art to load
   - `computer.ts`: the computer's timer and which unit Red sends
   - `levels.ts`: the 17 levels, which levels are open and what a win unlocks
   - `save.ts`: reading and writing saved progress
@@ -149,7 +149,8 @@ Built with Phaser 3, TypeScript and Vite. Tests run with Vitest.
   - `BattleScene.ts`: Battle
   - `EndScenes.ts`: Win and TryAgain
   - `QuizScene.ts`: Quiz
-- `src/session.ts` holds the saved progress while the game runs. It reads the save once at the start and writes it every time it changes.
+- `src/session.ts` holds the saved progress while the game runs. It reads the save once at the start and writes it every time it changes. The class behind it is `src/logic/session.ts`, which takes its storage so it can be tested.
+- `src/sceneHelpers.ts` has the small scene helpers that need no Phaser to test: leaving a scene once (`goTo`), the button press (`press`) and the guard for art files that will not load.
 - `src/speech.ts` is the read-aloud (the browser's Web Speech API).
 - `src/ui.ts` has the buttons, the 🔊 button (`speakerButton`) among them. `src/draw.ts` has the drawings of stick people, bases and the mine.
 - `src/main.ts` starts Phaser with the scenes.

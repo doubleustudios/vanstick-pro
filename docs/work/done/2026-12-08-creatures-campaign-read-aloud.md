@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 base: e10fbf7
 rigor:
   tests: tdd
@@ -165,33 +165,33 @@ rigor:
 ## Tasks
 
 Slice #3: creature units
-- [~] 1. Sync script copies creatures.json and every creature SVG from a VanMon checkout and writes
+- [x] 1. Sync script copies creatures.json and every creature SVG from a VanMon checkout and writes
       creatures.source.json with the commit. Run it once against vanmon 634bbe5. Add `npm run
       sync-creatures`. The copy function is exported and tested against temp folders (extend the
       vitest include to `scripts/**/*.test.ts`).
       files: scripts/sync-creatures.mjs, scripts/sync-creatures.test.ts, vite.config.ts, package.json,
       public/data/creatures.json, public/data/creatures.source.json, public/creatures/*.svg
       commits: [4611862]
-- [~] 2. Colour rule as a pure function: `colourMultiplier(attackerColour, defenderColour)` over
+- [x] 2. Colour rule as a pure function: `colourMultiplier(attackerColour, defenderColour)` over
       VanMon's chart, with `'neutral'` for stick units.
       files: src/logic/colour.ts, src/logic/colour.test.ts
       commits: [87517fc]
-- [~] 3. Roster: units.json (the nine starters) plus a loader that joins it to creatures.json,
+- [x] 3. Roster: units.json (the nine starters) plus a loader that joins it to creatures.json,
       derives each unit's stats from baseStats and its role, and leaves out unknown species with a
       warning. Role multipliers live in rules.ts. Tests cover the role relations over the whole
       roster and the unknown-species case.
       files: public/data/units.json, src/logic/roster.ts, src/logic/roster.test.ts, src/logic/rules.ts
       commits: [705c2fb]
-- [~] 4. Combat uses colour and range: fighters carry a colour and unit id, hits are multiplied by
+- [x] 4. Combat uses colour and range: fighters carry a colour and unit id, hits are multiplied by
       the colour rule, and a long-range unit hits before it reaches its target.
       files: src/logic/combat.ts, src/logic/combat.test.ts
       commits: [46b6c7a]
-- [~] 5. Battle rules buy and spawn roster units: `createBattle` takes the roster and the list of
+- [x] 5. Battle rules buy and spawn roster units: `createBattle` takes the roster and the list of
       buyable unit ids; `buyUnit` accepts a creature unit id, charges its cost and spawns it at the
       Blue base. Existing miner and fighter behaviour unchanged.
       files: src/logic/battle.ts, src/logic/battle.test.ts
       commits: [4633080]
-- [~] 6. Battle screen shows creatures: a Boot scene loads creatures.json, units.json and the SVG
+- [x] 6. Battle screen shows creatures: a Boot scene loads creatures.json, units.json and the SVG
       art; unit buttons are laid out by a tested pure function and show art and cost; creature units
       are drawn with their art, a team-colour ring and a health bar; shooters show a small shot.
       Miners and the Miner button are drawn with Rock Man's art (it carries a gold sack on the way back).
@@ -200,22 +200,22 @@ Slice #3: creature units
       commits: [5adccf5]
 
 Slice #4: read-aloud
-- [~] 7. Speech logic: port VanMon's speaker and add `speaking` state (cleared on end, error, stop)
+- [x] 7. Speech logic: port VanMon's speaker and add `speaking` state (cleared on end, error, stop)
       and `toggle(text)`, so a second tap stops. Tested with a fake engine, including no engine.
       files: src/ui/speech.ts, src/ui/speech.test.ts
       commits: [8680168]
-- [~] 8. 🔊 buttons: a `speakerButton(scene, x, y, getText)` helper that draws nothing when speech
+- [x] 8. 🔊 buttons: a `speakerButton(scene, x, y, getText)` helper that draws nothing when speech
       is unsupported, placed on the battle message, win screen and Try again screen. Speech stops
       when a scene shuts down; iOS speech is unlocked on first touch.
       files: src/ui.ts, src/scenes/BattleScene.ts, src/scenes/EndScenes.ts, src/main.ts
       commits: [40f17c5]
 
 Slice #6: campaign
-- [~] 9. Save file: `loadSave(store)` and `writeSave(store, save)` on the contract's keys, an
+- [x] 9. Save file: `loadSave(store)` and `writeSave(store, save)` on the contract's keys, an
       injected store, a browser store that falls back to memory, and the backup of unreadable saves.
       files: src/logic/save.ts, src/logic/save.test.ts
       commits: [53cf218]
-- [~] 10. Level table and progress rules for levels 1 to 10: each level's Red unit mix, wave timing
+- [x] 10. Level table and progress rules for levels 1 to 10: each level's Red unit mix, wave timing
       and base health; `isLevelOpen`, `winLevel` (adds the level and its creature), `buyableUnits`.
       The computer picks Red units from the level's mix with the seeded generator, and `createBattle`
       takes a level. Tests cover the table, unlock order and the colour mix of levels 2 to 4.
@@ -224,7 +224,7 @@ Slice #6: campaign
       (over three files: the level table and the computer that reads it have to change together to
       keep the build green)
       commits: [f1c8b8b]
-- [~] 11. Level map and win flow: a Map scene with a tile per level (locked, open, won), tapping an
+- [x] 11. Level map and win flow: a Map scene with a tile per level (locked, open, won), tapping an
       open tile starts that level; a win saves progress, shows "You unlocked <creature>!" with its
       art and a 🔊 button, and returns to the map; Try again restarts the same level.
       files: src/scenes/MapScene.ts, src/scenes/EndScenes.ts, src/scenes/BattleScene.ts,
@@ -232,14 +232,14 @@ Slice #6: campaign
       commits: [217aaf0]
 
 Slice #7: boss
-- [~] 12. Level 11 and the quiz rules: Super Shadehog as a hero unit (units.json, hero multipliers),
+- [x] 12. Level 11 and the quiz rules: Super Shadehog as a hero unit (units.json, hero multipliers),
       level 11 in the table with Red fielding it, and pure quiz rules: the ported question generator
       plus `answerQuiz(state, choice)` that counts three right answers and swaps in a new question
       after a wrong one. Tests cover the generator, the quiz flow, "opens after 10" and boss health.
       files: src/logic/mathQuiz.ts, src/logic/mathQuiz.test.ts, src/logic/levels.ts,
       src/logic/levels.test.ts, public/data/units.json, src/logic/rules.ts, src/logic/roster.test.ts
       commits: [7ce6070]
-- [~] 13. Quiz screen: after the boss win (already saved) the quiz shows a sum and three big number
+- [x] 13. Quiz screen: after the boss win (already saved) the quiz shows a sum and three big number
       buttons with a 🔊 button; a wrong tap shows and reads the right answer then a new question;
       three right answers unlock and save Super Shadehog. The map's boss tile reopens the quiz while
       level 11 is won and Super Shadehog is not yet unlocked.
@@ -247,11 +247,11 @@ Slice #7: boss
       commits: [d28ec89]
 
 Slice #8: bonus levels and shinies
-- [~] 14. Bonus levels 12 to 17 with their six units, opened by winning level 11, shown on the map.
+- [x] 14. Bonus levels 12 to 17 with their six units, opened by winning level 11, shown on the map.
       files: src/logic/levels.ts, src/logic/levels.test.ts, public/data/units.json,
       src/scenes/MapScene.ts
       commits: [04a9e9b]
-- [~] 15. Shiny spawns: a pure `rollShiny(rng, hasShinyArt)` at 1 in 20, used for every creature
+- [x] 15. Shiny spawns: a pure `rollShiny(rng, hasShinyArt)` at 1 in 20, used for every creature
       spawn on both sides and for miners (Shiny Rock Man); shiny units keep their stats, draw the
       `shiny-<id>` art and a sparkle.
       Test with a fixed seed, including a creature with no shiny art.
@@ -260,7 +260,7 @@ Slice #8: bonus levels and shinies
       commits: [97fdea9]
 
 Wrap-up
-- [~] 16. README: how to play (creatures, colour rule, levels, read-aloud), how to sync creatures
+- [x] 16. README: how to play (creatures, colour rule, levels, read-aloud), how to sync creatures
       and add a unit, and the save keys.
       files: README.md
       rigor: execution=subagent
@@ -298,3 +298,4 @@ Wrap-up
 - end review, code reviewer (screens), not changed, with reasons: (5) a tile shows its creature as won from `levels_won` alone; today every level has at most one unit and a unit cannot be added to a taken level (finding 1 of the rules review), so the mismatch needs a later data change to level 10, which should come with its own rule. (6, part) `speakerButton` hiding without speech and stopping on scene shutdown need a Phaser scene to test; they stay browser-checked (task 8 log).
 - re-review of the fixes (code reviewer, three fix commits): verdict findings, 8. Fixed: (1) `press` now stops only its own press tween, so a second tap no longer cuts the quiz's shake or pop; (2) the first tap on an open map tile is the one that counts (checked in the browser pane: fast taps on tile 2 and one on tile 5 entered level 2); (3) `goTo`, `press` and the loader guard moved to `src/sceneHelpers.ts`, which needs no Phaser, with 12 tests; (4) the sync's checkout check is the exported `vanmonCommit`, tested against real temp checkouts (8 tests), and it now sees untracked and ignored art; (5) the speech warnings are asserted; (6) the `Session` class moved to `src/logic/session.ts`, so its tests no longer build the real singleton; (7) a shot's target is looked up among the fighters before the step plus those that came out in it, and it ends where the target is drawn (checked in the browser pane: a killing shot ended at the defeated unit, not at the next one); (8) the roster test asserts whole numbers.
 - re-review, not changed, with reasons: (3, part) the quiz saving on the third right answer and `shoot` are scene glue with no test; both were checked in the browser pane. No third review round: `rereview` is on-nontrivial, and this round moved code into tested helpers and made small changes that the new tests and the browser checks cover.
+- ship gate: `npm test` 288 passed in 15 files; `npm run build` clean (tsc and vite); no lint script in this repo. Whole diff against e10fbf7 checked for scope: besides the tasks' files it holds `.claude/launch.json` (dev-server entry, kept on purpose), `src/session.ts` and `src/logic/session.ts`, `src/sceneHelpers.ts`, and the test files named in the entries above. PWA install is tracked in issue #10. All 16 tasks marked done after the spec review, two code reviews and one re-review.
