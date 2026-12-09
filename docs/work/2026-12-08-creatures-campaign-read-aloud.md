@@ -211,9 +211,10 @@ Slice #4: read-aloud
       commits: [40f17c5]
 
 Slice #6: campaign
-- [ ] 9. Save file: `loadSave(store)` and `writeSave(store, save)` on the contract's keys, an
+- [~] 9. Save file: `loadSave(store)` and `writeSave(store, save)` on the contract's keys, an
       injected store, a browser store that falls back to memory, and the backup of unreadable saves.
       files: src/logic/save.ts, src/logic/save.test.ts
+      commits: [53cf218]
 - [ ] 10. Level table and progress rules for levels 1 to 10: each level's Red unit mix, wave timing
       and base health; `isLevelOpen`, `winLevel` (adds the level and its creature), `buyableUnits`.
       The computer picks Red units from the level's mix with the seeded generator, and `createBattle`
@@ -273,3 +274,4 @@ Wrap-up
 - task 6: implemented, 5 layout tests; checked in the browser pane (11 buttons, creature sprites, Rock Man miners, no console errors). Also added .claude/launch.json for the dev preview, which is outside the task's file list.
 - task 7: implemented, 15 tests. The file is src/speech.ts, not the planned src/ui/speech.ts: src/ui.ts already exists and a src/ui/ folder beside it would be confusing.
 - task 8: implemented; checked in the browser pane: first tap calls speak, second tap calls cancel, and with a no-speech speaker the helper returns null
+- task 9: implemented, 26 tests

@@ -1,17 +1,19 @@
 import { stepCombat, createFighter, isDefeated, type Fighter, type BaseHealth } from './combat';
-import { stepComputer } from './computer';
+import { pickUnit, stepComputer } from './computer';
 import { addGold, createMiner, spendGold, stepMiner, type Miner } from './gold';
+import { LEVELS, type LevelDef } from './levels';
+import { nextRandom } from './rng';
 import type { UnitDef } from './roster';
 import {
   BASE_HALF_WIDTH,
   BASE_MAX_HP,
   BLUE_BASE_X,
-  COMPUTER,
   MINE_X,
   RED_BASE_X,
   STARTING_GOLD,
   STICK_FIGHTER,
   UNIT_COST,
+  type Side,
 } from './rules';
 
 export type Outcome = 'playing' | 'won' | 'lost';
@@ -28,24 +30,39 @@ export interface BattleState {
   roster: readonly UnitDef[];
   /** What the player may buy in this battle: 'miner', 'stick-fighter' and creature ids. */
   buyable: readonly string[];
+  /** The level being played: it says what Red sends and how often. */
+  level: LevelDef;
+  /** Full health of each base, for the health bars. */
+  baseMax: BaseHealth;
+  /** Seed for the next random number (which unit Red sends). */
+  rngSeed: number;
 }
 
 export interface BattleSetup {
   roster?: readonly UnitDef[];
   /** Defaults to the miner, the stick fighter and every roster unit. */
   buyable?: readonly string[];
+  /** Defaults to level 1. */
+  level?: LevelDef;
+  /** Seed for the battle's random numbers. The same seed gives the same battle. */
+  seed?: number;
 }
 
 export function createBattle(setup: BattleSetup = {}): BattleState {
   const roster = setup.roster ?? [];
+  const level = setup.level ?? LEVELS[0];
+  const baseMax = { blue: BASE_MAX_HP, red: level.redBaseHp };
   return {
+    level,
+    baseMax,
+    rngSeed: (setup.seed ?? 1) | 0,
     roster,
     buyable: setup.buyable ?? ['miner', 'stick-fighter', ...roster.map((u) => u.id)],
     gold: STARTING_GOLD,
     miners: [],
     fighters: [],
-    bases: { blue: BASE_MAX_HP, red: BASE_MAX_HP },
-    computerMsUntilNext: COMPUTER.firstWaveMs,
+    bases: { ...baseMax },
+    computerMsUntilNext: level.firstWaveMs,
     nextId: 1,
     outcome: 'playing',
   };
@@ -54,6 +71,14 @@ export function createBattle(setup: BattleSetup = {}): BattleState {
 /** Where a new unit appears: just in front of its base. */
 const BLUE_SPAWN_X = BLUE_BASE_X + BASE_HALF_WIDTH;
 const RED_SPAWN_X = RED_BASE_X - BASE_HALF_WIDTH;
+
+/** A new fighter of this kind: a creature unit when the roster has it, otherwise a stick fighter. */
+function spawnFighter(roster: readonly UnitDef[], kind: string, id: number, side: Side, x: number): Fighter {
+  const creature = roster.find((u) => u.id === kind);
+  return creature
+    ? createFighter(id, side, x, creature.stats, { unit: creature.id, colour: creature.colour })
+    : createFighter(id, side, x, STICK_FIGHTER);
+}
 
 /** The gold a unit costs, or undefined when there is no such unit. */
 export function unitCost(state: BattleState, kind: string): number | undefined {
@@ -82,15 +107,11 @@ export function buyUnit(state: BattleState, kind: string): BattleState {
       miners: [...state.miners, createMiner(id, BLUE_SPAWN_X)],
     };
   }
-  const creature = state.roster.find((u) => u.id === kind);
-  const fighter = creature
-    ? createFighter(id, 'blue', BLUE_SPAWN_X, creature.stats, { unit: creature.id, colour: creature.colour })
-    : createFighter(id, 'blue', BLUE_SPAWN_X, STICK_FIGHTER);
   return {
     ...state,
     gold: purchase.gold,
     nextId: id + 1,
-    fighters: [...state.fighters, fighter],
+    fighters: [...state.fighters, spawnFighter(state.roster, kind, id, 'blue', BLUE_SPAWN_X)],
   };
 }
 
@@ -112,10 +133,13 @@ export function stepBattle(state: BattleState, dtMs: number): BattleState {
   });
 
   let nextId = state.nextId;
-  const computer = stepComputer(state.computerMsUntilNext, dtMs, COMPUTER.intervalMs);
+  let rngSeed = state.rngSeed;
+  const computer = stepComputer(state.computerMsUntilNext, dtMs, state.level.intervalMs);
   const fighters = [...state.fighters];
   for (let i = 0; i < computer.spawn; i++) {
-    fighters.push(createFighter(nextId++, 'red', RED_SPAWN_X, STICK_FIGHTER));
+    const roll = nextRandom(rngSeed);
+    rngSeed = roll.seed;
+    fighters.push(spawnFighter(state.roster, pickUnit(state.level.red, roll.value), nextId++, 'red', RED_SPAWN_X));
   }
 
   const combat = stepCombat(fighters, state.bases, dtMs, {
@@ -132,6 +156,7 @@ export function stepBattle(state: BattleState, dtMs: number): BattleState {
     bases: combat.bases,
     computerMsUntilNext: computer.msUntilNext,
     nextId,
+    rngSeed,
     outcome: outcomeFor(combat.bases),
   };
 }

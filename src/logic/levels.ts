@@ -1,0 +1,156 @@
+import type { WaveEntry } from './computer';
+import type { UnitDef } from './roster';
+import { BASE_MAX_HP, COMPUTER } from './rules';
+import type { SaveFile } from './save';
+
+/**
+ * The campaign: what the computer sends in each level, and the rules for opening levels and
+ * unlocking creatures. Which creature a level unlocks is not written here: it is the units.json
+ * entry whose unlock_level is that level, so the roster stays the one place that says it.
+ */
+
+export type LevelKind = 'campaign' | 'boss' | 'bonus';
+
+export interface LevelDef {
+  number: number;
+  kind: LevelKind;
+  /** Time before Red's first unit, then between units. */
+  firstWaveMs: number;
+  intervalMs: number;
+  redBaseHp: number;
+  /** Red's army: each time the timer runs out, one of these comes, picked by weight. */
+  red: WaveEntry[];
+}
+
+const STICK = 'stick-fighter';
+const w = (unit: string, weight: number): WaveEntry => ({ unit, weight });
+
+/**
+ * Level 1 is stick fighters only. Levels 2, 3 and 4 teach the colour rule: Red sends mostly the
+ * colour that the creature just unlocked beats (leaf for Torch Guy, fire for Puddlefin, water for
+ * Sproutle). From level 5 the colours mix, the waves come faster and the Red base gets tougher.
+ */
+export const LEVELS: readonly LevelDef[] = [
+  { number: 1, kind: 'campaign', firstWaveMs: COMPUTER.firstWaveMs, intervalMs: COMPUTER.intervalMs, redBaseHp: BASE_MAX_HP, red: [w(STICK, 1)] },
+  {
+    number: 2,
+    kind: 'campaign',
+    firstWaveMs: 9000,
+    intervalMs: 11000,
+    redBaseHp: 320,
+    red: [w(STICK, 3), w('rollout', 3), w('leafbun', 2), w('sproutle', 2)],
+  },
+  {
+    number: 3,
+    kind: 'campaign',
+    firstWaveMs: 9000,
+    intervalMs: 11000,
+    redBaseHp: 340,
+    red: [w(STICK, 3), w('torch-guy', 3), w('shadehog', 2), w('toastle', 2)],
+  },
+  {
+    number: 4,
+    kind: 'campaign',
+    firstWaveMs: 9000,
+    intervalMs: 11000,
+    redBaseHp: 360,
+    red: [w(STICK, 3), w('accelerator', 3), w('puddlefin', 2), w('bubbloo', 2)],
+  },
+  {
+    number: 5,
+    kind: 'campaign',
+    firstWaveMs: 8000,
+    intervalMs: 10500,
+    redBaseHp: 380,
+    red: [w(STICK, 3), w('torch-guy', 2), w('rollout', 2), w('puddlefin', 2), w('sproutle', 1)],
+  },
+  {
+    number: 6,
+    kind: 'campaign',
+    firstWaveMs: 8000,
+    intervalMs: 10000,
+    redBaseHp: 400,
+    red: [w(STICK, 2), w('accelerator', 2), w('shadehog', 2), w('leafbun', 2), w('bubbloo', 1)],
+  },
+  {
+    number: 7,
+    kind: 'campaign',
+    firstWaveMs: 8000,
+    intervalMs: 9500,
+    redBaseHp: 430,
+    red: [w(STICK, 2), w('torch-guy', 2), w('rollout', 2), w('accelerator', 2), w('toastle', 1), w('sproutle', 1)],
+  },
+  {
+    number: 8,
+    kind: 'campaign',
+    firstWaveMs: 7000,
+    intervalMs: 9000,
+    redBaseHp: 460,
+    red: [w(STICK, 2), w('shadehog', 2), w('puddlefin', 2), w('leafbun', 2), w('bubbloo', 1), w('toastle', 1)],
+  },
+  {
+    number: 9,
+    kind: 'campaign',
+    firstWaveMs: 7000,
+    intervalMs: 8500,
+    redBaseHp: 500,
+    red: [w(STICK, 1), w('torch-guy', 2), w('accelerator', 2), w('rollout', 2), w('sproutle', 1), w('bubbloo', 1), w('toastle', 1)],
+  },
+  {
+    number: 10,
+    kind: 'campaign',
+    firstWaveMs: 6000,
+    intervalMs: 8000,
+    redBaseHp: 550,
+    red: [
+      w(STICK, 1),
+      w('torch-guy', 2),
+      w('puddlefin', 2),
+      w('sproutle', 1),
+      w('bubbloo', 1),
+      w('shadehog', 2),
+      w('rollout', 2),
+      w('accelerator', 2),
+      w('toastle', 1),
+      w('leafbun', 2),
+    ],
+  },
+];
+
+export function levelByNumber(number: number): LevelDef | undefined {
+  return LEVELS.find((l) => l.number === number);
+}
+
+/** The creature that winning this level unlocks, if any. */
+export function unlockFor(level: number, roster: readonly UnitDef[]): UnitDef | undefined {
+  return roster.find((u) => u.unlockLevel === level);
+}
+
+/** Level 1 is always open; every other level opens when the one before it is won. */
+export function isLevelOpen(save: SaveFile, level: number): boolean {
+  if (!levelByNumber(level)) return false;
+  return level === 1 || save.levels_won.includes(level - 1);
+}
+
+/**
+ * The progress after winning a level: the level is marked won (which opens the next one) and its
+ * creature joins the unlocked list. Winning it again, or "winning" a level that is not open,
+ * changes nothing. Returns a new save; the one passed in is not changed.
+ */
+export function winLevel(save: SaveFile, level: number, roster: readonly UnitDef[]): SaveFile {
+  if (!isLevelOpen(save, level)) return save;
+  const levels_won = save.levels_won.includes(level) ? save.levels_won : [...save.levels_won, level].sort((a, b) => a - b);
+  const unit = unlockFor(level, roster);
+  const unlocked = unit && !save.unlocked.includes(unit.id) ? [...save.unlocked, unit.id] : save.unlocked;
+  if (levels_won === save.levels_won && unlocked === save.unlocked) return save;
+  return { ...save, levels_won, unlocked };
+}
+
+/** The unit buttons: the miner, the stick fighter, then every unlocked creature in unlock order. */
+export function buyableUnits(save: SaveFile, roster: readonly UnitDef[]): string[] {
+  const creatures = roster
+    .filter((u) => save.unlocked.includes(u.id))
+    .sort((a, b) => a.unlockLevel - b.unlockLevel)
+    .map((u) => u.id);
+  return ['miner', 'stick-fighter', ...creatures];
+}
