@@ -185,3 +185,90 @@ describe('a units.json that does not match creatures.json', () => {
     }
   });
 });
+
+describe('entries the loader must refuse', () => {
+  const one = (unit: Record<string, unknown>, species: unknown[] = tiny.species) => {
+    const warn = vi.fn();
+    const result = buildRoster({ species }, { units: [unit] }, warn);
+    return { ids: result.map((u) => u.id), warnings: warn.mock.calls.length, roster: result };
+  };
+  const good = { species: 'torch-guy', role: 'attacker', cost: 80, unlock_level: 1 };
+  const torch = tiny.species[0];
+
+  it('takes a good entry (so the refusals below are about the one thing that is wrong)', () => {
+    expect(one(good)).toMatchObject({ ids: ['torch-guy'], warnings: 0 });
+  });
+
+  it('a second unit for a level that already unlocks one: a level gives one creature', () => {
+    const warn = vi.fn();
+    const result = buildRoster(
+      tiny,
+      {
+        units: [
+          { species: 'torch-guy', role: 'attacker', cost: 80, unlock_level: 3 },
+          { species: 'zappit', role: 'shooter', cost: 90, unlock_level: 3 },
+        ],
+      },
+      warn,
+    );
+    expect(result.map((u) => u.id)).toEqual(['torch-guy']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain('zappit');
+    expect(String(warn.mock.calls[0][0])).toContain('torch-guy');
+  });
+
+  it('every unit in the real units.json has its own level', () => {
+    const levels = roster.map((u) => u.unlockLevel);
+    expect(new Set(levels).size).toBe(levels.length);
+    expect(roster).toHaveLength((units as { units: unknown[] }).units.length);
+  });
+
+  it('a species named like the miner or the stick fighter', () => {
+    for (const id of ['miner', 'stick-fighter']) {
+      const result = one({ ...good, species: id }, [{ ...torch, id }]);
+      expect(result).toMatchObject({ ids: [], warnings: 1 });
+    }
+  });
+
+  it('a role that is only a word every object knows', () => {
+    for (const role of ['constructor', 'toString', 'hasOwnProperty']) {
+      expect(one({ ...good, role })).toMatchObject({ ids: [], warnings: 1 });
+    }
+  });
+
+  it('a level that is not a whole number from 1 up', () => {
+    for (const unlock_level of [0, -1, 1.5, '1', null]) {
+      expect(one({ ...good, unlock_level })).toMatchObject({ ids: [], warnings: 1 });
+    }
+  });
+
+  it('a cost that is not a real number above 0', () => {
+    for (const cost of [0, Infinity, NaN, '80']) {
+      expect(one({ ...good, cost })).toMatchObject({ ids: [], warnings: 1 });
+    }
+  });
+
+  it('a creature with no name, no image, or base stats that are missing or not numbers', () => {
+    const broken = [
+      { ...torch, name: undefined },
+      { ...torch, image: 7 },
+      { ...torch, baseStats: undefined },
+      { ...torch, baseStats: 'strong' },
+      { ...torch, baseStats: { hp: 50, attack: 55 } },
+      { ...torch, baseStats: { hp: 'lots', attack: 55, defense: 45 } },
+      { ...torch, baseStats: { hp: 50, attack: 0, defense: 45 } },
+      { ...torch, baseStats: { hp: 50, attack: 55, defense: Infinity } },
+    ];
+    for (const species of broken) {
+      expect(one(good, [species]), JSON.stringify(species)).toMatchObject({ ids: [], warnings: 1 });
+    }
+  });
+
+  it('every unit that is taken has whole, finite numbers to fight with', () => {
+    for (const u of roster) {
+      for (const n of [u.stats.maxHp, u.stats.attack, u.cost]) {
+        expect(Number.isFinite(n) && n > 0, `${u.id}: ${n}`).toBe(true);
+      }
+    }
+  });
+});

@@ -31,6 +31,11 @@ export interface LoadResult {
   save: SaveFile;
   /** Why a new game was started although something was stored. Absent when all is well. */
   problem?: string;
+  /**
+   * Set when the stored save could not be read: true when its text was copied to the backup key,
+   * false when that copy could not be written either (it will be gone after the next win).
+   */
+  backedUp?: boolean;
 }
 
 export function newSave(): SaveFile {
@@ -81,12 +86,14 @@ export function loadSave(store: KeyValueStore): LoadResult {
 
   const parsed = parse(raw);
   if (typeof parsed !== 'string') return { save: parsed };
+  let backedUp = true;
   try {
     store.setItem(BACKUP_KEY, raw);
   } catch {
-    // Storage is full or blocked: nowhere to keep it, but the game still starts.
+    // Storage is full or blocked: nowhere to keep it. The game still starts, and says so.
+    backedUp = false;
   }
-  return { save: newSave(), problem: parsed };
+  return { save: newSave(), problem: parsed, backedUp };
 }
 
 /** Write the progress. False when the device would not store it (the game carries on). */
@@ -99,22 +106,30 @@ export function writeSave(store: KeyValueStore, save: SaveFile): boolean {
   }
 }
 
+export interface FoundStore {
+  store: KeyValueStore;
+  /** False when the store only lasts until the page closes, so progress will not be kept. */
+  lasting: boolean;
+}
+
 /**
  * The browser's localStorage, or a store that only lasts until the page closes when the browser
- * will not give one (private browsing, blocked storage): the game plays, progress is not kept.
+ * will not give one (private browsing, blocked storage): the game plays, progress is not kept,
+ * and `lasting` says so.
  */
-export function browserStore(
-  find: () => KeyValueStore | undefined | null = () => globalThis.localStorage,
-): KeyValueStore {
+export function browserStore(find: () => KeyValueStore | undefined | null = () => globalThis.localStorage): FoundStore {
   try {
     const store = find();
-    if (store) return store;
+    if (store) return { store, lasting: true };
   } catch {
     // fall through to memory
   }
   const items = new Map<string, string>();
   return {
-    getItem: (key) => items.get(key) ?? null,
-    setItem: (key, value) => void items.set(key, value),
+    store: {
+      getItem: (key) => items.get(key) ?? null,
+      setItem: (key, value) => void items.set(key, value),
+    },
+    lasting: false,
   };
 }

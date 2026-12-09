@@ -1,20 +1,33 @@
 import { quizAfterWin, quizPending, winLevel, winQuiz } from './logic/levels';
 import type { UnitDef } from './logic/roster';
-import { browserStore, loadSave, writeSave, type KeyValueStore, type SaveFile } from './logic/save';
+import { BACKUP_KEY, browserStore, loadSave, writeSave, type FoundStore, type KeyValueStore, type SaveFile } from './logic/save';
 
 /**
  * The progress of the child playing on this device. It is read once when the game starts and
  * written every time it changes, so closing the game never loses a win.
  */
-class Session {
-  private readonly store: KeyValueStore = browserStore();
+export class Session {
+  private readonly store: KeyValueStore;
   save: SaveFile;
 
-  constructor() {
+  constructor(found: FoundStore = browserStore(), warn: (message: string) => void = (m) => console.warn(m)) {
+    this.store = found.store;
+    this.warn = warn;
+    if (!found.lasting) warn('This browser will not store anything, so progress is lost when the page closes.');
     const loaded = loadSave(this.store);
-    if (loaded.problem) console.warn(`Starting a new game: ${loaded.problem}. The old save is kept under vanstick.save.backup.`);
+    if (loaded.problem) {
+      const kept =
+        loaded.backedUp === true
+          ? `The old save is kept under ${BACKUP_KEY}.`
+          : loaded.backedUp === false
+            ? 'The old save could not be copied, and the next win replaces it.'
+            : 'Nothing could be read, so nothing was copied.';
+      warn(`Starting a new game: ${loaded.problem}. ${kept}`);
+    }
     this.save = loaded.save;
   }
+
+  private readonly warn: (message: string) => void;
 
   /** Record a won level. Returns the creature this win unlocked, if it unlocked one just now. */
   win(level: number, roster: readonly UnitDef[]): UnitDef | undefined {
@@ -44,7 +57,7 @@ class Session {
   }
 
   private write(): void {
-    if (!writeSave(this.store, this.save)) console.warn('Could not save progress on this device.');
+    if (!writeSave(this.store, this.save)) this.warn('Could not save progress on this device.');
   }
 }
 

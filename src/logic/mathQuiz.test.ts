@@ -96,6 +96,19 @@ describe('the question generator', () => {
     checkProblem(makeProblem(rng, asked));
   });
 
+  it('never asks the same question twice in a row, even after every question has been asked', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = seeded(seed);
+      const asked: MathProblem[] = [];
+      for (let i = 0; i < 25; i++) asked.push(makeProblem(rng, asked));
+      for (let i = 0; i < 30; i++) {
+        const next = makeProblem(rng, asked);
+        expect(key(next), `seed ${seed}, question ${26 + i}`).not.toBe(key(asked[asked.length - 1]));
+        asked.push(next);
+      }
+    }
+  });
+
   it('refuses random numbers outside [0, 1)', () => {
     expect(() => makeQuiz(() => 1)).toThrow(RangeError);
     expect(() => makeQuiz(() => Number.NaN)).toThrow(RangeError);

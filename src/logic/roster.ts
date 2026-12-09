@@ -1,5 +1,5 @@
 import { isColour, type Colour } from './colour';
-import { LAST_LEVEL, ROLES, type FighterStats, type Role } from './rules';
+import { LAST_LEVEL, ROLES, type FighterStats, type Role, UNIT_COST } from './rules';
 
 /**
  * The roster joins two files:
@@ -100,6 +100,10 @@ export function buildRoster(creatures: unknown, units: unknown, warn: Warn = (m)
       left('it is listed twice');
       continue;
     }
+    if (Object.hasOwn(UNIT_COST, id)) {
+      left('that id is taken by the miner and the stick fighter');
+      continue;
+    }
     if (!isRole(entry.role)) {
       left(`unknown role ${JSON.stringify(entry.role)}`);
       continue;
@@ -111,6 +115,12 @@ export function buildRoster(creatures: unknown, units: unknown, warn: Warn = (m)
     const level = entry.unlock_level;
     if (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > LAST_LEVEL) {
       left(`unlock_level must be a whole number from 1 to ${LAST_LEVEL}, got ${JSON.stringify(level)}`);
+      continue;
+    }
+    // A level gives one creature, so a second unit for the same level could never be won.
+    const sameLevel = roster.find((u) => u.unlockLevel === level);
+    if (sameLevel) {
+      left(`level ${level} already unlocks "${sameLevel.id}"`);
       continue;
     }
     const base = readBaseStats(s.baseStats);

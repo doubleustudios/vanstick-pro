@@ -7,7 +7,7 @@
 // (its role, cost and unlock level) lives in public/data/units.json, which this script never touches.
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,7 +19,8 @@ const IMAGE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 /**
  * Copy creatures.json and the art of every species from a VanMon checkout (`source`) into this
  * game's folder (`dest`), and record which VanMon commit it came from.
- * Everything is checked first, so a problem stops the sync before any file is written.
+ * Everything is read and checked first, so a problem with the source stops the sync before any
+ * file is written.
  */
 export function syncCreatures({ source, dest, commit }) {
   if (typeof commit !== 'string' || commit.trim() === '') {
@@ -30,24 +31,27 @@ export function syncCreatures({ source, dest, commit }) {
   const data = JSON.parse(raw.toString('utf8'));
   if (!Array.isArray(data.species)) throw new Error(`sync-creatures: ${jsonPath} has no species list`);
 
-  const images = new Set();
+  // Read every art file into memory now: a missing file, a folder or an unreadable file stops here.
+  const art = new Map();
   for (const s of data.species) {
-    if (typeof s.image !== 'string' || !IMAGE_NAME.test(s.image)) {
-      throw new Error(`sync-creatures: species ${String(s.id)} has a bad image name: ${String(s.image)}`);
+    if (typeof s?.image !== 'string' || !IMAGE_NAME.test(s.image)) {
+      throw new Error(`sync-creatures: species ${String(s?.id)} has a bad image name: ${String(s?.image)}`);
     }
-    if (!existsSync(join(source, 'public/creatures', s.image))) {
-      throw new Error(`sync-creatures: VanMon has no art file public/creatures/${s.image} for ${String(s.id)}`);
+    if (art.has(s.image)) continue;
+    try {
+      art.set(s.image, readFileSync(join(source, 'public/creatures', s.image)));
+    } catch (err) {
+      throw new Error(
+        `sync-creatures: cannot read VanMon's art file public/creatures/${s.image} for ${String(s.id)}: ${err.code ?? err}`,
+      );
     }
-    images.add(s.image);
   }
 
   mkdirSync(join(dest, 'public/data'), { recursive: true });
   mkdirSync(join(dest, 'public/creatures'), { recursive: true });
   writeFileSync(join(dest, 'public/data/creatures.json'), raw);
-  const sorted = [...images].sort();
-  for (const image of sorted) {
-    copyFileSync(join(source, 'public/creatures', image), join(dest, 'public/creatures', image));
-  }
+  const sorted = [...art.keys()].sort();
+  for (const image of sorted) writeFileSync(join(dest, 'public/creatures', image), art.get(image));
   writeFileSync(
     join(dest, 'public/data/creatures.source.json'),
     `${JSON.stringify({ vanmon_commit: commit.trim() }, null, 2)}\n`,
@@ -69,6 +73,15 @@ function main() {
       temp = mkdtempSync(join(tmpdir(), 'vanmon-'));
       git(['clone', '--depth', '1', '--quiet', VANMON_REPO, temp]);
       source = temp;
+    }
+    // The recorded commit must describe the files that are copied: the folder has to be the top of
+    // its own git checkout, with no uncommitted change to the creature data or art.
+    if (realpathSync(git(['rev-parse', '--show-toplevel'], source)) !== realpathSync(source)) {
+      throw new Error(`sync-creatures: ${source} is not the top folder of a VanMon checkout`);
+    }
+    const changed = git(['status', '--porcelain', '--', 'public/data/creatures.json', 'public/creatures'], source);
+    if (changed !== '') {
+      throw new Error(`sync-creatures: commit VanMon's creature changes first, these are not committed:\n${changed}`);
     }
     const commit = git(['rev-parse', 'HEAD'], source);
     const result = syncCreatures({ source, dest, commit });

@@ -70,7 +70,8 @@ function sameQuestion(p: Pick<MathProblem, 'a' | 'b'>, a: number, b: number): bo
 /**
  * One sum a + b (a, b at least 1, a + b at most 10) that is not among `asked`. The total is picked
  * first, evenly, so big totals (which have the most pairs) don't crowd out small ones and "tap the
- * biggest number" isn't a winning habit. When every question has been asked, any may come again.
+ * biggest number" isn't a winning habit. When every question has been asked, any may come again
+ * except the one asked last, so the same question never comes twice in a row.
  */
 export function makeProblem(rng: Rng, asked: readonly Pick<MathProblem, 'a' | 'b'>[] = []): MathProblem {
   const pairsByTotal = (skip: readonly Pick<MathProblem, 'a' | 'b'>[]) => {
@@ -84,7 +85,7 @@ export function makeProblem(rng: Rng, asked: readonly Pick<MathProblem, 'a' | 'b
     return byTotal;
   };
   let byTotal = pairsByTotal(asked);
-  if (byTotal.size === 0) byTotal = pairsByTotal([]);
+  if (byTotal.size === 0) byTotal = pairsByTotal(asked.slice(-1));
   const total = take([...byTotal.keys()], rng);
   const [a, b] = take(byTotal.get(total)!, rng);
   return { a, b, answer: total, choices: choicesFor(total, rng) };

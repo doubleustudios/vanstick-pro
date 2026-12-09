@@ -5,7 +5,8 @@ import { pickUnit } from './computer';
 import { LEVELS, buyableUnits, isLevelOpen, levelByNumber, quizAfterWin, quizPending, unlockFor, winLevel, winQuiz } from './levels';
 import { nextRandom } from './rng';
 import { buildRoster } from './roster';
-import { newSave, type SaveFile } from './save';
+import { LAST_LEVEL } from './rules';
+import { loadSave, newSave, writeSave, type SaveFile } from './save';
 
 const roster = buildRoster(creatures, units, () => {});
 const colourOf = (id: string) => roster.find((u) => u.id === id)?.colour;
@@ -39,11 +40,24 @@ describe('the level table', () => {
     }
   });
 
-  it('never makes a later campaign level easier: waves no slower, Red base no weaker', () => {
-    for (let i = 2; i < 10; i++) {
-      expect(LEVELS[i].intervalMs).toBeLessThanOrEqual(LEVELS[i - 1].intervalMs);
-      expect(LEVELS[i].redBaseHp).toBeGreaterThanOrEqual(LEVELS[i - 1].redBaseHp);
-    }
+  it('the Red base is never weaker in a later campaign level', () => {
+    for (let i = 1; i < 10; i++) expect(LEVELS[i].redBaseHp).toBeGreaterThanOrEqual(LEVELS[i - 1].redBaseHp);
+  });
+
+  it('from level 2 on, waves never come slower in a later campaign level', () => {
+    // Level 2 is where creatures first come, so its waves are a little slower than level 1's sticks.
+    expect(LEVELS[1].intervalMs).toBeGreaterThan(LEVELS[0].intervalMs);
+    for (let i = 2; i < 10; i++) expect(LEVELS[i].intervalMs).toBeLessThanOrEqual(LEVELS[i - 1].intervalMs);
+  });
+
+  it('the last level in the table is the last level a save may hold', () => {
+    expect(Math.max(...LEVELS.map((l) => l.number))).toBe(LAST_LEVEL);
+    // so winning every level gives a save that loads again
+    let save = winQuiz(winAll(11), roster);
+    for (let n = 12; n <= LAST_LEVEL; n++) save = winLevel(save, n, roster);
+    const store = { text: '', getItem: () => store.text, setItem: (_k: string, v: string) => void (store.text = v) };
+    expect(writeSave(store, save)).toBe(true);
+    expect(loadSave(store)).toEqual({ save });
   });
 
   it('levels 2, 3 and 4 send mostly leaf, fire and water creatures: the colour the new creature beats', () => {
@@ -123,13 +137,14 @@ describe('unlocking', () => {
 
   it('winning a level again changes nothing', () => {
     const once = winLevel(newSave(), 1, roster);
-    expect(winLevel(once, 1, roster)).toEqual(once);
+    // the very same object, which is how the game knows there is nothing to save
+    expect(winLevel(once, 1, roster)).toBe(once);
   });
 
   it('a level that is not open cannot be won', () => {
     const save = newSave();
-    expect(winLevel(save, 5, roster)).toEqual(save);
-    expect(winLevel(save, 99, roster)).toEqual(save);
+    expect(winLevel(save, 5, roster)).toBe(save);
+    expect(winLevel(save, 99, roster)).toBe(save);
   });
 
   it('does not change the save it was given', () => {
@@ -148,6 +163,9 @@ describe('what the player can buy', () => {
     expect(buyableUnits(winAll(3), roster)).toEqual(['miner', 'stick-fighter', 'torch-guy', 'puddlefin', 'sproutle']);
     const shuffled: SaveFile = { version: 1, levels_won: [1, 2, 3], unlocked: ['sproutle', 'torch-guy', 'puddlefin'] };
     expect(buyableUnits(shuffled, roster)).toEqual(['miner', 'stick-fighter', 'torch-guy', 'puddlefin', 'sproutle']);
+    // whatever order units.json lists them in
+    const backwards = [...roster].reverse();
+    expect(buyableUnits(shuffled, backwards)).toEqual(['miner', 'stick-fighter', 'torch-guy', 'puddlefin', 'sproutle']);
   });
 
   it('ignores an unlocked creature the game no longer has', () => {
@@ -193,7 +211,9 @@ describe('the boss level', () => {
     const before = winAll(10);
     expect(quizPending(newSave(), roster)).toBe(false);
     expect(quizPending(before, roster)).toBe(false);
-    expect(winQuiz(before, roster)).toEqual(before);
+    expect(winQuiz(before, roster)).toBe(before);
+    const passed = winQuiz(winLevel(before, 11, roster), roster);
+    expect(winQuiz(passed, roster)).toBe(passed);
   });
 });
 

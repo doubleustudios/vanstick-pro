@@ -79,3 +79,26 @@ describe('syncCreatures', () => {
     expect(() => syncCreatures({ source, dest: tempDir(), commit: '' })).toThrow(/commit/);
   });
 });
+
+describe('syncCreatures writes nothing when the source is not right', () => {
+  const untouched = (dest: string) => {
+    expect(existsSync(join(dest, 'public/data/creatures.json'))).toBe(false);
+    expect(existsSync(join(dest, 'public/data/creatures.source.json'))).toBe(false);
+    expect(existsSync(join(dest, 'public/creatures'))).toBe(false);
+  };
+
+  it('creatures.json has no species list', () => {
+    const source = fakeVanmon('{ "moves": [] }', {});
+    const dest = tempDir();
+    expect(() => syncCreatures({ source, dest, commit: 'abc123' })).toThrow(/species/);
+    untouched(dest);
+  });
+
+  it('an art file is a folder, not a file', () => {
+    const source = fakeVanmon(JSON_TEXT, { 'torch-guy.svg': '<svg/>' });
+    mkdirSync(join(source, 'public/creatures/shiny-torch-guy.svg'));
+    const dest = tempDir();
+    expect(() => syncCreatures({ source, dest, commit: 'abc123' })).toThrow(/shiny-torch-guy/);
+    untouched(dest);
+  });
+});

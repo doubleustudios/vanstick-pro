@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyDamage,
   createFighter,
+  hitDamage,
   findTarget,
   isDefeated,
   reachesBase,
@@ -189,5 +190,24 @@ describe('a shooter', () => {
     const r = stepCombat([shooter(1, 740)], fullBases, 16, field);
     expect(r.bases.red).toBe(90);
     expect(r.fighters[0].x).toBe(740);
+  });
+});
+
+describe('a hit is always a whole number', () => {
+  it('rounds a halved odd attack, so health never has halves', () => {
+    expect(hitDamage({ attack: 7, colour: 'fire' }, { colour: 'water' })).toBe(4); // 3.5
+    expect(hitDamage({ attack: 15, colour: 'water' }, { colour: 'leaf' })).toBe(8); // 7.5
+    expect(hitDamage({ attack: 29, colour: 'fire' }, { colour: 'rock' })).toBe(15); // 14.5
+    expect(hitDamage({ attack: 11, colour: 'leaf' }, { colour: 'water' })).toBe(22);
+    expect(hitDamage({ attack: 1, colour: 'fire' }, { colour: 'water' })).toBe(1); // never less than 1
+  });
+
+  it('a resisted creature hit leaves whole health in a battle step', () => {
+    const attacker = blue(1, 480, { attack: 7, colour: 'fire', unit: 'bubbloo' });
+    const target = red(2, 500, { colour: 'water', unit: 'puddlefin' });
+    const after = stepCombat([attacker, target], fullBases, 16, field);
+    const hit = after.fighters.find((f) => f.id === 2)!;
+    expect(hit.hp).toBe(30 - 4);
+    expect(Number.isInteger(hit.hp)).toBe(true);
   });
 });

@@ -64,6 +64,9 @@ describe('a save that cannot be read', () => {
     'a level that is not a number': '{"version":1,"levels_won":[1,"two"],"unlocked":[]}',
     'a level that does not exist': '{"version":1,"levels_won":[1,99],"unlocked":[]}',
     'half a level': '{"version":1,"levels_won":[1.5],"unlocked":[]}',
+    'level zero': '{"version":1,"levels_won":[0],"unlocked":[]}',
+    'a level below zero': '{"version":1,"levels_won":[-3],"unlocked":[]}',
+    'the word null': 'null',
     'unlocked missing': '{"version":1,"levels_won":[1]}',
     'an unlocked entry that is not a name': '{"version":1,"levels_won":[1],"unlocked":[7]}',
     'empty text': '',
@@ -124,23 +127,38 @@ describe('storage that does not work', () => {
     expect(writeSave(broken, progress)).toBe(false);
   });
 
-  it('still starts a new game when the backup cannot be written', () => {
+  it('still starts a new game when the backup cannot be written, and says the copy was not kept', () => {
     const store: KeyValueStore = { getItem: () => 'garbage', setItem: broken.setItem };
-    expect(loadSave(store).save).toEqual(newSave());
+    const result = loadSave(store);
+    expect(result.save).toEqual(newSave());
+    expect(result.problem).toBeDefined();
+    expect(result.backedUp).toBe(false);
   });
 
-  it('plays from memory when the browser has no usable localStorage', () => {
-    const store = browserStore(() => {
+  it('says the copy was kept when the backup was written', () => {
+    const result = loadSave(memoryStore({ [SAVE_KEY]: 'garbage' }));
+    expect(result.backedUp).toBe(true);
+    // a readable save and a missing save have nothing to back up
+    expect(loadSave(memoryStore()).backedUp).toBeUndefined();
+  });
+
+  it('plays from memory when the browser has no usable localStorage, and says progress will not last', () => {
+    const found = browserStore(() => {
       throw new Error('SecurityError');
     });
-    expect(writeSave(store, progress)).toBe(true);
-    expect(loadSave(store).save).toEqual(progress);
-    expect(writeSave(browserStore(() => undefined), progress)).toBe(true);
+    expect(found.lasting).toBe(false);
+    expect(writeSave(found.store, progress)).toBe(true);
+    expect(loadSave(found.store).save).toEqual(progress);
+    const none = browserStore(() => undefined);
+    expect(none.lasting).toBe(false);
+    expect(writeSave(none.store, progress)).toBe(true);
   });
 
   it('uses the browser storage it is given', () => {
     const real = memoryStore();
-    writeSave(browserStore(() => real), progress);
+    const found = browserStore(() => real);
+    expect(found.lasting).toBe(true);
+    writeSave(found.store, progress);
     expect(real.items[SAVE_KEY]).toBeDefined();
   });
 });
