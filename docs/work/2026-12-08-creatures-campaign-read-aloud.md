@@ -251,12 +251,13 @@ Slice #8: bonus levels and shinies
       files: src/logic/levels.ts, src/logic/levels.test.ts, public/data/units.json,
       src/scenes/MapScene.ts
       commits: [04a9e9b]
-- [ ] 15. Shiny spawns: a pure `rollShiny(rng, hasShinyArt)` at 1 in 20, used for every creature
+- [~] 15. Shiny spawns: a pure `rollShiny(rng, hasShinyArt)` at 1 in 20, used for every creature
       spawn on both sides and for miners (Shiny Rock Man); shiny units keep their stats, draw the
       `shiny-<id>` art and a sparkle.
       Test with a fixed seed, including a creature with no shiny art.
       files: src/logic/shiny.ts, src/logic/shiny.test.ts, src/logic/battle.ts,
       src/logic/battle.test.ts, src/logic/gold.ts, src/scenes/BattleScene.ts
+      commits: [97fdea9]
 
 Wrap-up
 - [ ] 16. README: how to play (creatures, colour rule, levels, read-aloud), how to sync creatures
@@ -285,3 +286,5 @@ Wrap-up
 - task 12: implemented; 13 quiz tests, 5 boss-level tests, 1 hero test, 4 boss battle tests. Also touched src/logic/battle.ts and battle.test.ts (not in the task's file list): the boss has to be spawned by the battle step.
 - task 13: implemented; checked in the browser pane: boss tile appears after level 10, a boss win saves level 11 without the hero, the win screen leads to the quiz, a wrong answer shows '1 + 6 = 7' and reads it then asks a new sum, three right answers save super-shadehog, and the boss tile reopens the quiz while it is pending. Also touched src/session.ts (not in the task's file list) for quizPending and passQuiz.
 - task 14: implemented; 7 bonus tests plus the per-level won/lost tests now covering all 17 levels. Level 17 was lost by the simple player on one seed, so its wave interval went from 7000 to 7500 ms and one Accelerator weight became a stick fighter. Checked in the browser pane: the bonus row appears once level 11 is won.
+- task 15: implemented; 7 shiny-art and roll tests, 7 battle shiny tests, miner shape test updated. Also touched src/logic/combat.ts (Fighter.shiny) and src/logic/battle.test.ts. Checked in the browser pane: of 40 Torch Guys 3 were shiny and of 30 miners 1 was; shiny ones draw the shiny art with twinkling stars; no console errors.
+- play-through: with all 16 creatures unlocked the 18 unit buttons are narrow and a three-digit cost touched the button edge; the cost now shrinks to fit (src/ui.ts). Played in the browser pane from a cleared save: level 1 won by buying for real, Torch Guy unlocked and kept after a reload; the boss level won for real with Super Shadehog on the field; quiz passed; bonus level 12 won and Emberpup unlocked; no console errors.

@@ -129,6 +129,13 @@ export function unitButton(scene: Phaser.Scene, o: UnitButtonOptions): BigButton
   coin.fillStyle(0xffc83d, 1).fillCircle(start + coinR, costY, coinR);
   cost.setX(start + coinR * 2 + 6);
   children.push(coin, cost);
+  // With many units the buttons get narrow: shrink the coin and cost to stay inside the button.
+  const costRoom = width / 2 - 8 - textLeft;
+  if (total > costRoom) {
+    const fit = costRoom / total;
+    cost.setScale(fit).setX(textMid - (total * fit) / 2 + (coinR * 2 + 6) * fit);
+    coin.setPosition(textMid * (1 - fit), costY * (1 - fit)).setScale(fit);
+  }
   if (big) {
     const name = scene.add.text(textMid, -26, o.name, textStyle(26)).setOrigin(0.5);
     const room = width / 2 - 6 - textLeft;
