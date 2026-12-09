@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LEVELS, isLevelOpen, unlockFor, type LevelDef } from '../logic/levels';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/rules';
 import { session } from '../session';
-import { speakerButton, textStyle } from '../ui';
+import { goTo, speakerButton, textStyle } from '../ui';
 import { creatureTexture, rosterOf } from './BootScene';
 
 interface Tile {
@@ -79,6 +79,9 @@ export class MapScene extends Phaser.Scene {
     tile.setInteractive({ useHandCursor: open });
     tile.setData('level', level.number);
     tile.on('pointerdown', () => {
+      // Start each shake and press from where the tile belongs, so fast taps never leave it moved.
+      this.tweens.killTweensOf(tile);
+      tile.setPosition(x, y).setScale(1);
       if (!open) {
         this.tweens.add({ targets: tile, x: x + 10, duration: 50, yoyo: true, repeat: 2 });
         return;
@@ -88,7 +91,7 @@ export class MapScene extends Phaser.Scene {
         scale: 0.92,
         duration: 70,
         yoyo: true,
-        onComplete: () => (quiz ? this.scene.start('Quiz') : this.scene.start('Battle', { level: level.number })),
+        onComplete: () => (quiz ? goTo(this, 'Quiz') : goTo(this, 'Battle', { level: level.number })),
       });
     });
     // The next level to play gently bounces so it is easy to find.

@@ -4,7 +4,7 @@ import type { UnitDef } from '../logic/roster';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/rules';
 import { session } from '../session';
 import { speaker } from '../speech';
-import { bigButton, speakerButton, textStyle, type BigButton } from '../ui';
+import { bigButton, type BigButton, goTo, speakerButton, textStyle } from '../ui';
 import { creatureTexture, rosterOf } from './BootScene';
 
 const CHEERS = ['Yes!', 'You got it!', 'Super!'];
@@ -12,7 +12,8 @@ const CHEERS = ['Yes!', 'You got it!', 'Super!'];
 /**
  * After the boss: three addition questions win Super Shadehog. A wrong answer shows and reads the
  * right one, then a new question comes. The boss win is already saved, so leaving loses nothing:
- * the map's boss tile opens the quiz again.
+ * the map's boss tile opens the quiz again. The quiz speaks each question by itself, which works
+ * on an iPad because the first touch on the page has already unlocked speech.
  */
 export class QuizScene extends Phaser.Scene {
   private quiz!: QuizState;
@@ -50,7 +51,7 @@ export class QuizScene extends Phaser.Scene {
     }
     this.question = this.add.text(760, 250, '', textStyle(110)).setOrigin(0.5);
     speakerButton(this, 1190, 250, () => this.line, 90);
-    bigButton(this, 130, 70, 180, 76, 'Map', 0x6b7280, () => this.scene.start('Map'));
+    bigButton(this, 130, 70, 180, 76, 'Map', 0x6b7280, () => goTo(this, 'Map'));
 
     this.showProblem(`Answer ${QUIZ_LENGTH} questions to win ${name}! `);
   }
@@ -84,6 +85,8 @@ export class QuizScene extends Phaser.Scene {
     asked.choices.forEach((n, i) => this.answers[i].setEnabled(n === asked.answer));
 
     if (correct) {
+      // Saved the moment the third answer is right, so leaving during the cheer keeps the hero.
+      if (this.quiz.done) session.passQuiz(rosterOf(this));
       this.stars[this.quiz.right - 1]?.setText('⭐');
       this.tweens.add({ targets: tapped.container, scale: 1.12, yoyo: true, duration: 180 });
       this.sayLine(`${CHEERS[(this.quiz.right - 1) % CHEERS.length]} ${asked.a} plus ${asked.b} is ${asked.answer}!`);
@@ -95,9 +98,8 @@ export class QuizScene extends Phaser.Scene {
     }
   }
 
-  /** Three right answers: the hero joins the unit buttons and it is saved. */
+  /** Three right answers: the hero has joined the unit buttons (saved in answer()). */
   private finish(): void {
-    session.passQuiz(rosterOf(this));
     this.answers.forEach((b) => b.container.destroy());
     this.answers = [];
     const name = this.hero?.name ?? 'the hero';
@@ -105,6 +107,6 @@ export class QuizScene extends Phaser.Scene {
     const message = `You got them all! ${name} is on your team!`;
     this.add.text(760, 400, message, { ...textStyle(40), align: 'center', wordWrap: { width: 760 } }).setOrigin(0.5);
     this.sayLine(message);
-    bigButton(this, 760, 560, 380, 120, 'Next', 0x3b9a4f, () => this.scene.start('Map'));
+    bigButton(this, 760, 560, 380, 120, 'Next', 0x3b9a4f, () => goTo(this, 'Map'));
   }
 }

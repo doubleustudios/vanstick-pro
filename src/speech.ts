@@ -1,7 +1,8 @@
 // Read-aloud using the device's built-in voice (Web Speech API), so a child who cannot read yet
 // can play. Ported from VanMon's src/ui/speech.ts, with two additions for the 🔊 button here:
 // the speaker knows whether it is still speaking, and toggle() stops a line on a second tap.
-// Safari only speaks after a tap, which is fine: every read-aloud starts from a 🔊 tap.
+// Safari only speaks after a tap. The 🔊 button is a tap, and the quiz, which speaks by itself,
+// relies on unlock() having run on the first touch on the page.
 
 export interface SpeechSynthLike {
   speak(u: SpeechSynthesisUtterance): void;
@@ -68,8 +69,9 @@ export function createSpeaker(
         const u = new Utterance(' ');
         u.volume = 0;
         synth.speak(u);
-      } catch {
+      } catch (err) {
         // No speech after all: the game still plays.
+        console.warn(`Read-aloud could not be unlocked: ${String(err)}`);
       }
     },
     say(text) {
@@ -91,8 +93,9 @@ export function createSpeaker(
       current = u;
       try {
         synth.speak(u);
-      } catch {
+      } catch (err) {
         current = null;
+        console.warn(`Read-aloud could not speak: ${String(err)}`);
       }
     },
     stop() {

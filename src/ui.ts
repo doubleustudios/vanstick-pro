@@ -20,6 +20,30 @@ export interface BigButton {
   setEnabled(enabled: boolean): void;
 }
 
+/**
+ * The press of a button: shrink and spring back. A tween remembers the size it started from, so a
+ * second tap in the middle of a press starts again from full size; otherwise fast taps would leave
+ * the button a little smaller each time.
+ */
+export function press(scene: Phaser.Scene, target: Phaser.GameObjects.Container, scale: number): void {
+  scene.tweens.killTweensOf(target);
+  target.setScale(1);
+  scene.tweens.add({ targets: target, scale, duration: 70, yoyo: true });
+}
+
+const leaving = new WeakSet<Phaser.Scene>();
+
+/**
+ * Leave this scene for another. Only the first call counts until the scene has really shut down:
+ * two taps in one frame (two fingers, or a tap racing a timer) would otherwise start two scenes.
+ */
+export function goTo(scene: Phaser.Scene, key: string, data?: object): void {
+  if (leaving.has(scene)) return;
+  leaving.add(scene);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => leaving.delete(scene));
+  scene.scene.start(key, data);
+}
+
 /** A large, rounded, finger-sized button. onTap fires on touch or click. */
 export function bigButton(
   scene: Phaser.Scene,
@@ -52,7 +76,7 @@ export function bigButton(
 
   let enabled = true;
   container.on('pointerdown', () => {
-    scene.tweens.add({ targets: container, scale: 0.92, duration: 70, yoyo: true });
+    press(scene, container, 0.92);
     if (enabled) onTap();
   });
 
@@ -149,7 +173,7 @@ export function unitButton(scene: Phaser.Scene, o: UnitButtonOptions): BigButton
 
   let enabled = true;
   container.on('pointerdown', () => {
-    scene.tweens.add({ targets: container, scale: 0.92, duration: 70, yoyo: true });
+    press(scene, container, 0.92);
     if (enabled) o.onTap();
   });
 
@@ -191,7 +215,7 @@ export function speakerButton(
   container.setInteractive({ useHandCursor: true });
   // On pointerup, not pointerdown: iOS only allows speech to start as a touch ends.
   container.on('pointerup', () => {
-    scene.tweens.add({ targets: container, scale: 0.9, duration: 70, yoyo: true });
+    press(scene, container, 0.9);
     speaker.toggle(getText());
   });
 

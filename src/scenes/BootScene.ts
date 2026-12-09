@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { MINER_SPECIES } from '../logic/gold';
-import { buildRoster, type UnitDef } from '../logic/roster';
+import { buildRoster, speciesArt, type UnitDef } from '../logic/roster';
 import { shinyArt } from '../logic/shiny';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/rules';
 import { textStyle } from '../ui';
@@ -29,17 +29,27 @@ export function rosterOf(scene: Phaser.Scene): readonly UnitDef[] {
   return (scene.registry.get('roster') as UnitDef[] | undefined) ?? [];
 }
 
-interface SpeciesArt {
-  id: string;
-  image: string;
-}
-
-function speciesArt(creatures: unknown): SpeciesArt[] {
-  const list = (creatures as { species?: unknown } | null | undefined)?.species;
-  if (!Array.isArray(list)) return [];
-  return list.filter(
-    (s): s is SpeciesArt => typeof s === 'object' && s !== null && typeof s.id === 'string' && typeof s.image === 'string',
-  );
+/**
+ * Queue one creature's art. Phaser's SVG loader throws when a file that arrives is not an SVG
+ * (an empty file, or a web page sent in place of a missing file), and a file that throws never
+ * leaves the loader, so the game would sit on "Loading..." for ever. Here such a file counts as
+ * failed: that creature has no art, and the game starts.
+ */
+function loadArt(scene: Phaser.Scene, key: string, url: string): void {
+  const queued = new Set(scene.load.list.entries);
+  scene.load.svg(key, url, { width: ART_SIZE, height: ART_SIZE });
+  for (const file of scene.load.list.entries) {
+    if (queued.has(file)) continue;
+    const process = file.onProcess.bind(file);
+    file.onProcess = () => {
+      try {
+        process();
+      } catch (err) {
+        console.warn(`Could not use ${url} as art for ${key}: ${String(err)}`);
+        file.onProcessError();
+      }
+    };
+  }
 }
 
 /**
@@ -73,7 +83,7 @@ export class BootScene extends Phaser.Scene {
     for (const [, shiny] of shinies) wanted.add(shiny.id);
     for (const s of speciesArt(creatures)) {
       if (!wanted.has(s.id)) continue;
-      this.load.svg(creatureTexture(s.id), `creatures/${s.image}`, { width: ART_SIZE, height: ART_SIZE });
+      loadArt(this, creatureTexture(s.id), `creatures/${s.image}`);
     }
     this.load.once(Phaser.Loader.Events.COMPLETE, () => this.scene.start('Map'));
     this.load.start();

@@ -9,7 +9,7 @@ import type { UnitDef } from '../logic/roster';
 import { BASE_HALF_WIDTH, BLUE_BASE_X, MINE_X, RED_BASE_X, WORLD_HEIGHT, WORLD_WIDTH, type Role } from '../logic/rules';
 import { BLUE, GOLD, INK, RED, drawBase, drawCoin, drawHealthBar, drawMine, drawStick } from '../draw';
 import { session } from '../session';
-import { COLOUR_PAINT, bigButton, speakerButton, textStyle, unitButton, type BigButton } from '../ui';
+import { bigButton, type BigButton, COLOUR_PAINT, goTo, speakerButton, textStyle, unitButton } from '../ui';
 import { MINER_SPECIES, creatureTexture, rosterOf, shiniesOf, shinyTexture } from './BootScene';
 
 const GROUND_Y = 540;
@@ -38,6 +38,8 @@ export class BattleScene extends Phaser.Scene {
   private lastX = new Map<number, number>();
   private lastCooldown = new Map<number, number>();
   private ending = false;
+  /** The fighters as they stood before the last step: what each hit in that step was aimed at. */
+  private hitFrom: readonly Fighter[] = [];
   private level: LevelDef = LEVELS[0];
 
   constructor() {
@@ -68,6 +70,7 @@ export class BattleScene extends Phaser.Scene {
     });
     this.sprites.clear();
     this.buttons.clear();
+    this.hitFrom = [];
     this.lastX.clear();
     this.lastCooldown.clear();
     this.ending = false;
@@ -89,7 +92,7 @@ export class BattleScene extends Phaser.Scene {
       .setDepth(DEPTH.hud);
 
     this.add.text(300, 50, `Level ${this.level.number}`, textStyle(36)).setOrigin(0, 0.5).setDepth(DEPTH.hud);
-    const map = bigButton(this, 540, 50, 160, 76, 'Map', 0x6b7280, () => this.scene.start('Map'));
+    const map = bigButton(this, 540, 50, 160, 76, 'Map', 0x6b7280, () => goTo(this, 'Map'));
     map.container.setDepth(DEPTH.hud);
 
     this.makeButtons();
@@ -103,6 +106,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (this.state.gold > before.gold) this.floatText(`+${this.state.gold - before.gold}`, BLUE_BASE_X, GROUND_Y - 190);
     this.showRemoved(before);
+    this.hitFrom = before.fighters;
     this.render();
     this.refreshHud();
 
@@ -112,9 +116,9 @@ export class BattleScene extends Phaser.Scene {
       if (this.state.outcome === 'won') {
         // Saved straight away, so closing the game on the win screen keeps the win.
         const unlocked = session.win(level, this.state.roster)?.id;
-        this.time.delayedCall(900, () => this.scene.start('Win', { level, unlocked }));
+        this.time.delayedCall(900, () => goTo(this, 'Win', { level, unlocked }));
       } else {
-        this.time.delayedCall(900, () => this.scene.start('TryAgain', { level }));
+        this.time.delayedCall(900, () => goTo(this, 'TryAgain', { level }));
       }
     }
   }
@@ -290,7 +294,7 @@ export class BattleScene extends Phaser.Scene {
         drawHealthBar(bars, x, barY, 44, 7, f.hp / f.maxHp, color);
         bars.fillStyle(INK, 1).fillCircle(x - 32, barY + 3.5, 7);
         bars.fillStyle(COLOUR_PAINT[def.colour], 1).fillCircle(x - 32, barY + 3.5, 5);
-        if (justHit && shooter) this.shoot(f, y - size / 2, COLOUR_PAINT[def.colour]);
+        if (justHit && shooter) this.shoot(f, x + lunge, y - size / 2, COLOUR_PAINT[def.colour]);
         continue;
       }
 
@@ -327,13 +331,16 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** A little ball flying from a shooter to what it hit. */
-  private shoot(f: Fighter, y: number, paint: number): void {
+  private shoot(f: Fighter, fromX: number, y: number, paint: number): void {
     const facing = f.side === 'blue' ? 1 : -1;
     const enemyBaseX = f.side === 'blue' ? RED_BASE_X : BLUE_BASE_X;
-    const target = findTarget(f, this.state.fighters);
+    // The hit was decided on the fighters as they stood before this step, so that is where the
+    // shot goes, even when it was the one that defeated its target.
+    const was = this.hitFrom.find((p) => p.id === f.id) ?? f;
+    const target = findTarget(was, this.hitFrom);
     const reach = f.range + BASE_HALF_WIDTH;
     const toX = target ? target.x : f.x + facing * Math.min(reach, Math.abs(enemyBaseX - f.x));
-    const shot = this.add.circle(f.x + facing * 20, y, 8, paint).setStrokeStyle(3, 0xffffff).setDepth(DEPTH.effects);
+    const shot = this.add.circle(fromX + facing * 20, y, 8, paint).setStrokeStyle(3, 0xffffff).setDepth(DEPTH.effects);
     this.tweens.add({ targets: shot, x: toX, duration: 180, onComplete: () => shot.destroy() });
   }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import creatures from '../../public/data/creatures.json';
 import units from '../../public/data/units.json';
-import { buildRoster, statsFor, type UnitDef } from './roster';
+import { buildRoster, speciesArt, statsFor, type UnitDef } from './roster';
 import { ROLES, STICK_FIGHTER, type Role } from './rules';
 
 const quiet = () => {};
@@ -270,5 +270,25 @@ describe('entries the loader must refuse', () => {
         expect(Number.isFinite(n) && n > 0, `${u.id}: ${n}`).toBe(true);
       }
     }
+  });
+});
+
+describe('which art files to load', () => {
+  it('is the id and image of every species in creatures.json', () => {
+    const art = speciesArt(creatures);
+    expect(art).toHaveLength((creatures as { species: unknown[] }).species.length);
+    expect(art).toContainEqual({ id: 'rock-man', image: 'rock-man.svg' });
+    expect(art).toContainEqual({ id: 'shiny-torch-guy', image: 'shiny-torch-guy.svg' });
+  });
+
+  it('skips anything that is not a species with an id and an image', () => {
+    const art = speciesArt({
+      species: [{ id: 'a', image: 'a.svg', extra: 1 }, { id: 'b' }, { image: 'c.svg' }, { id: 4, image: 'd.svg' }, null, 'e', ['f']],
+    });
+    expect(art).toEqual([{ id: 'a', image: 'a.svg' }]);
+  });
+
+  it('is empty when the data is not the right shape', () => {
+    for (const bad of [null, undefined, 'text', [], {}, { species: 'none' }]) expect(speciesArt(bad)).toEqual([]);
   });
 });

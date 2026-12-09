@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { BLUE, RED, drawBase } from '../draw';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../logic/rules';
 import { session } from '../session';
-import { bigButton, speakerButton, textStyle } from '../ui';
+import { bigButton, goTo, speakerButton, textStyle } from '../ui';
 import { creatureTexture, rosterOf } from './BootScene';
 
 function backdrop(scene: Phaser.Scene, top: number, bottom: number): void {
@@ -56,7 +56,7 @@ export class WinScene extends Phaser.Scene {
     const text = this.add.text(WORLD_WIDTH / 2, 480, message, { ...textStyle(40), align: 'center' }).setOrigin(0.5);
     const speakX = Math.min(WORLD_WIDTH - 60, WORLD_WIDTH / 2 + text.width / 2 + 60);
     speakerButton(this, speakX, 480, () => `You win! ${message}`);
-    bigButton(this, WORLD_WIDTH / 2, 610, 380, 120, 'Next', 0x3b9a4f, () => this.scene.start(quizNext ? 'Quiz' : 'Map'));
+    bigButton(this, WORLD_WIDTH / 2, 610, 380, 120, 'Next', 0x3b9a4f, () => goTo(this, quizNext ? 'Quiz' : 'Map'));
     this.cheer();
   }
 
@@ -102,8 +102,8 @@ export class TryAgainScene extends Phaser.Scene {
     this.add.text(WORLD_WIDTH / 2, 480, message, { ...textStyle(36), align: 'center' }).setOrigin(0.5);
     speakerButton(this, WORLD_WIDTH / 2 + 360, 480, () => `Good try! ${message}`);
     bigButton(this, WORLD_WIDTH / 2 - 110, 620, 380, 120, 'Try again', 0x3b9a4f, () =>
-      this.scene.start('Battle', { level: this.level }),
+      goTo(this, 'Battle', { level: this.level }),
     );
-    bigButton(this, WORLD_WIDTH / 2 + 220, 620, 220, 120, 'Map', 0x2f6fe0, () => this.scene.start('Map'));
+    bigButton(this, WORLD_WIDTH / 2 + 220, 620, 220, 120, 'Map', 0x2f6fe0, () => goTo(this, 'Map'));
   }
 }

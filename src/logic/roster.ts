@@ -142,3 +142,18 @@ export function buildRoster(creatures: unknown, units: unknown, warn: Warn = (m)
   }
   return roster;
 }
+
+export interface SpeciesArt {
+  id: string;
+  /** The art file name inside public/creatures/. */
+  image: string;
+}
+
+/** Every species in creatures.json that names an art file. Anything else in the list is skipped. */
+export function speciesArt(creatures: unknown): SpeciesArt[] {
+  const list = isRecord(creatures) ? creatures.species : undefined;
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((s): s is Record<string, unknown> => isRecord(s))
+    .flatMap((s) => (typeof s.id === 'string' && typeof s.image === 'string' ? [{ id: s.id, image: s.image }] : []));
+}
